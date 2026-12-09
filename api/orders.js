@@ -491,29 +491,30 @@ module.exports = async function handler(req, res) {
                 }
 
                 const eventPayload = {
-                    data: [{
-                        event_name: 'Purchase',
-                        event_time: Math.floor(Date.now() / 1000),
-                        event_id: eventId,
-                        action_source: 'website',
-                        event_source_url:
-                            order.meta_event_source_url ||
-                            process.env.SITE_URL ||
-                            'https://www.elmothdafurniture.com/',
-                        user_data: userData,
-                        custom_data: {
-                            currency: 'EGP',
-                            value,
-                            content_type: 'product',
-                            contents,
-                            num_items: contents.reduce(
-                                (sum, item) => sum + item.quantity,
-                                0
-                            )
-                        }
-                    }]
-                };
-
+    data: [{
+        event_name: 'Purchase',
+        event_time: Math.floor(Date.now() / 1000),
+        event_id: eventId,
+        action_source: 'website',
+        event_source_url:
+            order.meta_event_source_url ||
+            process.env.SITE_URL ||
+            'https://www.elmothdafurniture.com/',
+        user_data: userData,
+        custom_data: {
+            currency: 'EGP',
+            value,
+            content_type: 'product',
+            contents,
+            num_items: contents.reduce(
+                (sum, item) => sum + item.quantity,
+                0
+            )
+        }
+    }],
+    test_event_code: 'TEST77201'
+};
+                
                 const graphVersion =
                     process.env.META_GRAPH_API_VERSION || 'v23.0';
 
