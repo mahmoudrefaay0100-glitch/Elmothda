@@ -1,4 +1,5 @@
 
+const crypto = require('crypto');
 module.exports = async function handler(req, res) {
     try {
         const SUPABASE_URL =
@@ -300,6 +301,288 @@ module.exports = async function handler(req, res) {
             };
         }
 
+                // =====================================================
+        // Meta Conversions API - Purchase
+        // =====================================================
+
+        function sha256(value) {
+            return crypto
+                .createHash('sha256')
+                .update(String(value || '').trim().toLowerCase())
+                .digest('hex');
+        }
+
+        function normalizeMetaPhone(value) {
+            let phone = String(value || '').replace(/\D/g, '');
+
+            if (phone.startsWith('00')) {
+                phone = phone.slice(2);
+            }
+
+            if (phone.startsWith('0')) {
+                phone = '20' + phone.slice(1);
+            } else if (phone && !phone.startsWith('20')) {
+                phone = '20' + phone;
+            }
+
+            return /^\d{10,15}$/.test(phone) ? phone : '';
+        }
+
+        async function sendMetaPurchase(order) {
+            const pixelId = process.env.META_PIXEL_ID;
+            const accessToken = process.env.META_CAPI_ACCESS_TOKEN;
+
+            if (!pixelId || !accessToken) {
+                console.error('META CAPI CONFIGURATION MISSING');
+                return false;
+            }
+
+            if (!order?.id) {
+                console.error('META PURCHASE: order ID is missing');
+                return false;
+            }
+
+            const eventId = `purchase_${order.id}`;
+
+            // منع إرسال نفس Purchase أكثر من مرة.
+            // نسمح بإعادة المحاولة فقط لو المحاولة السابقة فشلت.
+            const claimUrl =
+                `${SUPABASE_URL}/rest/v1/orders` +
+                `?id=eq.${encodeURIComponent(order.id)}` +
+                '&meta_purchase_status=is.null&select=id';
+
+            let claim = await getSupabaseJson(claimUrl, {
+                method: 'PATCH',
+                headers: {
+                    Prefer: 'return=representation'
+                },
+                body: JSON.stringify({
+                    meta_purchase_status: 'processing',
+                    meta_purchase_event_id: eventId
+                })
+            });
+
+            let claimed =
+                claim.response.ok &&
+                Array.isArray(claim.data) &&
+                claim.data.length > 0;
+
+            if (!claimed) {
+                const retryUrl =
+                    `${SUPABASE_URL}/rest/v1/orders` +
+                    `?id=eq.${encodeURIComponent(order.id)}` +
+                    '&meta_purchase_status=eq.failed&select=id';
+
+                claim = await getSupabaseJson(retryUrl, {
+                    method: 'PATCH',
+                    headers: {
+                        Prefer: 'return=representation'
+                    },
+                    body: JSON.stringify({
+                        meta_purchase_status: 'processing',
+                        meta_purchase_event_id: eventId
+                    })
+                });
+
+                claimed =
+                    claim.response.ok &&
+                    Array.isArray(claim.data) &&
+                    claim.data.length > 0;
+            }
+
+            if (!claimed) {
+                console.log('META PURCHASE SKIPPED: already claimed', {
+                    orderId: order.id
+                });
+
+                return false;
+            }
+
+            try {
+                const phone = normalizeMetaPhone(
+                    order.phone ||
+                    order.customer_phone ||
+                    order.customerPhone ||
+                    order.whatsapp
+                );
+
+                const customerName = String(
+                    order.customer_name ||
+                    order.customerName ||
+                    order.name ||
+                    ''
+                ).trim();
+
+                const nameParts = customerName
+                    .split(/\s+/)
+                    .filter(Boolean);
+
+                const userData = {};
+
+                if (phone) {
+                    userData.ph = [sha256(phone)];
+                }
+
+                if (nameParts[0]) {
+                    userData.fn = [sha256(nameParts[0])];
+                }
+
+                if (nameParts.length > 1) {
+                    userData.ln = [sha256(nameParts.slice(1).join(' '))];
+                }
+
+                if (order.meta_client_ip) {
+                    userData.client_ip_address = order.meta_client_ip;
+                }
+
+                if (order.meta_client_user_agent) {
+                    userData.client_user_agent =
+                        order.meta_client_user_agent;
+                }
+
+                if (order.meta_fbp) {
+                    userData.fbp = order.meta_fbp;
+                }
+
+                if (order.meta_fbc) {
+                    userData.fbc = order.meta_fbc;
+                }
+
+                const items = Array.isArray(order.items)
+                    ? order.items
+                    : Array.isArray(order.products)
+                        ? order.products
+                        : [];
+
+                const contents = items.map(item => {
+                    const itemId = String(
+                        item.productId ??
+                        item.product_id ??
+                        item.id ??
+                        ''
+                    );
+
+                    const quantity = Number(
+                        item.qty ?? item.quantity ?? 1
+                    );
+
+                    const itemPrice = Number(
+                        item.unitPrice ??
+                        item.unit_price ??
+                        item.price ??
+                        0
+                    );
+
+                    return {
+                        id: itemId,
+                        quantity: Number.isFinite(quantity) && quantity > 0
+                            ? quantity
+                            : 1,
+                        item_price: Number.isFinite(itemPrice) && itemPrice >= 0
+                            ? itemPrice
+                            : 0
+                    };
+                });
+
+                const value = Number(order.total);
+
+                if (!Number.isFinite(value) || value < 0) {
+                    throw new Error('Invalid order total for Meta Purchase');
+                }
+
+                const eventPayload = {
+                    data: [{
+                        event_name: 'Purchase',
+                        event_time: Math.floor(Date.now() / 1000),
+                        event_id: eventId,
+                        action_source: 'website',
+                        event_source_url:
+                            order.meta_event_source_url ||
+                            process.env.SITE_URL ||
+                            'https://www.elmothdafurniture.com/',
+                        user_data: userData,
+                        custom_data: {
+                            currency: 'EGP',
+                            value,
+                            content_type: 'product',
+                            contents,
+                            num_items: contents.reduce(
+                                (sum, item) => sum + item.quantity,
+                                0
+                            )
+                        }
+                    }]
+                };
+
+                const graphVersion =
+                    process.env.META_GRAPH_API_VERSION || 'v23.0';
+
+                const metaResponse = await fetch(
+                    `https://graph.facebook.com/${graphVersion}/${pixelId}/events?access_token=${encodeURIComponent(accessToken)}`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(eventPayload)
+                    }
+                );
+
+                const metaResult = await metaResponse.json().catch(() => ({}));
+
+                if (!metaResponse.ok || metaResult.error) {
+                    console.error('META PURCHASE ERROR:', {
+                        status: metaResponse.status,
+                        message: metaResult?.error?.message || null,
+                        code: metaResult?.error?.code || null,
+                        orderId: order.id
+                    });
+
+                    throw new Error('Meta rejected Purchase event');
+                }
+
+                await getSupabaseJson(
+                    `${SUPABASE_URL}/rest/v1/orders` +
+                    `?id=eq.${encodeURIComponent(order.id)}`,
+                    {
+                        method: 'PATCH',
+                        body: JSON.stringify({
+                            meta_purchase_status: 'sent',
+                            meta_purchase_sent_at: new Date().toISOString(),
+                            meta_purchase_event_id: eventId
+                        })
+                    }
+                );
+
+                console.log('META PURCHASE SENT:', {
+                    orderId: order.id,
+                    eventId
+                });
+
+                return true;
+
+            } catch (error) {
+                console.error('META PURCHASE FAILED:', {
+                    orderId: order.id,
+                    message: error?.message || String(error)
+                });
+
+                await getSupabaseJson(
+                    `${SUPABASE_URL}/rest/v1/orders` +
+                    `?id=eq.${encodeURIComponent(order.id)}` +
+                    '&meta_purchase_status=eq.processing',
+                    {
+                        method: 'PATCH',
+                        body: JSON.stringify({
+                            meta_purchase_status: 'failed'
+                        })
+                    }
+                );
+
+                return false;
+            }
+        }
+        
         // =====================================================
         // إعدادات إشعارات واتساب
         // =====================================================
@@ -1396,7 +1679,34 @@ module.exports = async function handler(req, res) {
                     order.paymentProofUrl ??
                     order.payment_proof_url ??
                     '',
+                // بيانات تتبع Meta التي وصلت من صفحة الطلب
+                meta_fbp: String(
+                    order._fbp || order.fbp || ''
+                ).trim() || null,
 
+                meta_fbc: String(
+                    order._fbc || order.fbc || ''
+                ).trim() || null,
+
+                meta_client_ip: String(
+                    req.headers['x-forwarded-for'] ||
+                    req.headers['x-real-ip'] ||
+                    ''
+                ).split(',')[0].trim() || null,
+
+                meta_client_user_agent: String(
+                    req.headers['user-agent'] || ''
+                ).trim() || null,
+
+                meta_event_source_url: String(
+                    req.headers.referer ||
+                    req.headers.referrer ||
+                    ''
+                ).trim() || null,
+
+                meta_purchase_status: null,
+                meta_purchase_event_id: null,
+                meta_purchase_sent_at: null,
                 status: order.status || 'New'
             };
 
@@ -1690,7 +2000,13 @@ module.exports = async function handler(req, res) {
             }
 
             const updatedOrder = normalizeOrder(data[0]);
-
+            // إرسال Purchase فقط عند انتقال الطلب إلى Confirmed
+            if (
+                updateData.status === 'Confirmed' &&
+                oldOrder.status !== 'Confirmed'
+            ) {
+                await sendMetaPurchase(updatedOrder);
+            }
             if (
                 updateData.status !== undefined &&
                 updateData.status !== oldOrder.status
