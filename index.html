@@ -5896,11 +5896,14 @@ window.updateDepositAmount = updateDepositAmount;
         window.depositPaymentProofUrl = '';
 
 
+
 async function uploadDepositProof(input) {
     const file = input.files?.[0];
     const button = document.getElementById('deposit-confirm-btn');
     const status = document.getElementById('deposit-proof-status');
 
+    // تصفير أي إيصال سابق
+    window.depositPaymentProofPath = '';
     window.depositPaymentProofUrl = '';
 
     if (button) {
@@ -5908,13 +5911,24 @@ async function uploadDepositProof(input) {
         button.classList.add('opacity-50', 'cursor-not-allowed');
     }
 
+    if (!status) {
+        console.error('deposit-proof-status element not found');
+        return;
+    }
+
     if (!file) {
         status.textContent = 'من فضلك اختر صورة الإيصال.';
         return;
     }
 
-    if (!file.type.startsWith('image/')) {
-        status.textContent = 'الملف يجب أن يكون صورة.';
+    const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp'
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+        status.textContent = 'الصورة يجب أن تكون JPG أو PNG أو WEBP.';
         input.value = '';
         return;
     }
@@ -5930,8 +5944,12 @@ async function uploadDepositProof(input) {
     try {
         const fileData = await new Promise((resolve, reject) => {
             const reader = new FileReader();
+
             reader.onload = () => resolve(reader.result);
-            reader.onerror = reject;
+            reader.onerror = () => reject(
+                new Error('تعذر قراءة الصورة')
+            );
+
             reader.readAsDataURL(file);
         });
 
@@ -5950,25 +5968,42 @@ async function uploadDepositProof(input) {
 
         const result = await response.json();
 
-        if (!response.ok || !result.success || !result.image_url) {
-            throw new Error(result.error || 'فشل رفع الإيصال');
+        if (!response.ok || !result.success || !result.path) {
+            throw new Error(
+                result.error || 'فشل رفع الإيصال أو لم يرجع مسار الصورة.'
+            );
         }
 
-        window.depositPaymentProofUrl = result.image_url;
+        // الاحتفاظ بمسار الملف فقط وليس الرابط العام
+        window.depositPaymentProofPath = result.path;
 
-        status.textContent = 'تم رفع الإيصال بنجاح. يمكنك تأكيد الطلب الآن.';
+        status.textContent =
+            'تم رفع الإيصال بنجاح. يمكنك تأكيد الطلب الآن.';
 
         if (button) {
             button.disabled = false;
-            button.classList.remove('opacity-50', 'cursor-not-allowed');
+            button.classList.remove(
+                'opacity-50',
+                'cursor-not-allowed'
+            );
         }
 
     } catch (error) {
+        window.depositPaymentProofPath = '';
         window.depositPaymentProofUrl = '';
-        status.textContent = 'فشل رفع الإيصال. حاول مرة أخرى.';
+
+        status.textContent =
+            error.message || 'فشل رفع الإيصال. حاول مرة أخرى.';
+
+        if (button) {
+            button.disabled = true;
+            button.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+
         console.error('Deposit proof upload:', error);
     }
 }
+
 
 
 async function submitDepositOrder() {
@@ -6012,6 +6047,21 @@ async function submitDepositOrder() {
 
         if (!selectedShip) {
             alert('من فضلك اختر طريقة الشحن.');
+            return;
+        }
+
+        // التأكد من رفع الإيصال واستلام مساره
+        const paymentProofPath = String(
+            window.depositPaymentProofPath || ''
+        ).trim();
+
+        if (
+            !paymentProofPath ||
+            !paymentProofPath.startsWith('orders/') ||
+            paymentProofPath.includes('..') ||
+            paymentProofPath.includes('\\')
+        ) {
+            alert('يجب رفع صورة إيصال التحويل بنجاح أولاً.');
             return;
         }
 
@@ -6059,7 +6109,7 @@ async function submitDepositOrder() {
                     ? 'sunbadge'
                     : (item.upholsteryExtraType || 'none'),
 
-                // الخادم هو المسؤول عن تحديد الرسوم المعتمدة
+                // الخادم مسؤول عن حساب الرسوم المعتمدة
                 sunbadgeFee: 0,
                 sunbadge_fee: 0
             };
@@ -6083,12 +6133,6 @@ async function submitDepositOrder() {
                 ? configuredPercent
                 : 30;
 
-        if (!window.depositPaymentProofUrl) {
-    alert('يجب رفع صورة إيصال التحويل بنجاح أولاً.');
-    return;
-}
-        
-        // السعر المرسل هنا ليس المرجع النهائي؛ الخادم يعيد الحساب.
         const newOrder = {
             id: 'ORD-' + Date.now() + '-' +
                 Math.random().toString(36).slice(2, 7),
@@ -6105,266 +6149,258 @@ async function submitDepositOrder() {
 
             items: orderItems,
 
-            // لا نثق في المجموع القادم من المتصفح.
-            // /api/orders يعيد حساب subtotal من قاعدة البيانات.
+            // الخادم يعيد حساب الأسعار من قاعدة البيانات
             subtotal: 0,
             sunBadgeFee: 0,
             sunbadge_fee: 0,
 
             shippingCost,
-
             shippingMethod: selectedShip.name || '',
+
             paymentMethod: 'Deposit',
             depositPercent,
-           paymentStatus: 'Pending',
-paymentProofUrl: window.depositPaymentProofUrl,
+            paymentStatus: 'Pending',
+
+            // إرسال مسار الإيصال وليس الرابط العام
+            paymentProofPath,
+
             status: 'New'
         };
 
-        // حفظ الطلب في قاعدة البيانات
-        const response = await fetch('/api/orders', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(newOrder)
-        });
+        const confirmButton = document.getElementById(
+            'deposit-confirm-btn'
+        );
 
-        const result = await response.json();
-
-        if (!response.ok || !result.success || !result.order) {
-            throw new Error(
-                result.error || 'فشل تسجيل الطلب'
+        if (confirmButton) {
+            confirmButton.disabled = true;
+            confirmButton.classList.add(
+                'opacity-50',
+                'cursor-not-allowed'
             );
         }
 
-        // استخدام الطلب الذي رجع من قاعدة البيانات
-        const savedOrder = result.order;
-
-        // تحويل أسماء الحقول من قاعدة البيانات إلى الصيغة
-        // التي تتوقعها صفحة الشكر وإشعار واتساب.
-       
-const confirmedOrder = {
-    ...newOrder,
-    ...savedOrder,
-
-    id: savedOrder.id || newOrder.id,
-
-    order_number:
-        savedOrder.order_number ??
-        newOrder.order_number ??
-        '',
-
-    customer: {
-        ...newOrder.customer,
-        name:
-            savedOrder.customer_name ??
-            savedOrder.customer?.name ??
-            newOrder.customer?.name ??
-            '-',
-
-        phone:
-            savedOrder.phone ??
-            savedOrder.customer?.phone ??
-            newOrder.customer?.phone ??
-            '-',
-
-        gov:
-            savedOrder.governorate ??
-            savedOrder.customer?.gov ??
-            newOrder.customer?.gov ??
-            '-',
-
-        city:
-            savedOrder.city ??
-            savedOrder.customer?.city ??
-            newOrder.customer?.city ??
-            '-',
-
-        address:
-            savedOrder.address ??
-            savedOrder.customer?.address ??
-            newOrder.customer?.address ??
-            '-'
-    },
-
-    items: Array.isArray(savedOrder.items)
-        ? savedOrder.items
-        : (
-            Array.isArray(newOrder.items)
-                ? newOrder.items
-                : orderItems
-        ),
-
-    subtotal: Number(
-        savedOrder.subtotal ??
-        newOrder.subtotal ??
-        0
-    ),
-
-    sunBadgeFee: Number(
-        savedOrder.sunbadge_fee ??
-        savedOrder.sunBadgeFee ??
-        newOrder.sunBadgeFee ??
-        0
-    ),
-
-    sunbadge_fee: Number(
-        savedOrder.sunbadge_fee ??
-        savedOrder.sunBadgeFee ??
-        newOrder.sunBadgeFee ??
-        0
-    ),
-
-    shippingCost: Number(
-        savedOrder.shipping_cost ??
-        savedOrder.shippingCost ??
-        newOrder.shippingCost ??
-        shippingCost ??
-        0
-    ),
-
-    total: Number(
-        savedOrder.total ??
-        newOrder.total ??
-        0
-    ),
-
-    shippingMethod:
-        savedOrder.shipping_method ??
-        savedOrder.shippingMethod ??
-        newOrder.shippingMethod ??
-        '-',
-
-    paymentMethod:
-        savedOrder.payment_method ??
-        savedOrder.paymentMethod ??
-        newOrder.paymentMethod ??
-        '-',
-
-    depositPercent: Number(
-        savedOrder.deposit_percent ??
-        savedOrder.depositPercent ??
-        newOrder.depositPercent ??
-        depositPercent ??
-        0
-    ),
-
-    depositAmount: Number(
-        savedOrder.deposit_amount ??
-        savedOrder.depositAmount ??
-        newOrder.depositAmount ??
-        0
-    ),
-
-    remainingAmount: Number(
-        savedOrder.remaining_amount ??
-        savedOrder.remainingAmount ??
-        newOrder.remainingAmount ??
-        0
-    ),
-
-    paymentStatus:
-        savedOrder.payment_status ??
-        savedOrder.paymentStatus ??
-        newOrder.paymentStatus ??
-        'Pending',
-
-    status:
-        savedOrder.status ??
-        newOrder.status ??
-        'New'
-};
-
-        const metaPurchaseTotal = Number(confirmedOrder.total) ||
-            (Number(confirmedOrder.subtotal) +
-             Number(confirmedOrder.sunBadgeFee) +
-             Number(confirmedOrder.shippingCost));
-        window.trackMetaEvent?.('Purchase', {
-            ...window.getMetaCartPayload?.(confirmedOrder.items, metaPurchaseTotal),
-            order_id: String(confirmedOrder.order_number || confirmedOrder.id || ''),
-            value: Math.max(0, metaPurchaseTotal),
-            currency: 'EGP'
-        });
-
-        // تحديث القيم المشتركة في واجهة الموقع
-        window.currentCartSubtotal =
-            confirmedOrder.subtotal;
-
-        window.currentSunBadgeFee =
-            confirmedOrder.sunBadgeFee;
-
-        window.currentShippingCost =
-            confirmedOrder.shippingCost;
-
-        window.currentCartTotal =
-            confirmedOrder.subtotal +
-            confirmedOrder.sunBadgeFee;
-
-        window.currentCheckoutTotal =
-            confirmedOrder.total;
-
-        window.currentDepositAmount =
-            confirmedOrder.depositAmount;
-
-        window.currentRemainingAmount =
-            confirmedOrder.remainingAmount;
-
-        // إرسال نفس بيانات الطلب المعتمدة إلى واتساب
         try {
-            const whatsappResponse = await fetch(
-                '/api/send-whatsapp-order',
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(confirmedOrder)
-                }
-            );
+            const response = await fetch('/api/orders', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(newOrder)
+            });
 
-            const whatsappResult =
-                await whatsappResponse.json();
+            const result = await response.json();
 
-            if (
-                !whatsappResponse.ok ||
-                !whatsappResult.success
-            ) {
-                console.error(
-                    'WHATSAPP NOTIFICATION ERROR:',
-                    whatsappResult
+            if (!response.ok || !result.success || !result.order) {
+                throw new Error(
+                    result.error || 'فشل تسجيل الطلب'
                 );
             }
-        } catch (whatsappError) {
-            console.error(
-                'WHATSAPP NOTIFICATION FAILED:',
-                whatsappError
-            );
-        }
 
-       
-        // حفظ الطلب المعتمد لصفحة الشكر
-        const orderData = JSON.stringify(confirmedOrder);
+            const savedOrder = result.order;
 
-        // localStorage مشترك بين الصفحة الرئيسية والـ iframe
-        localStorage.setItem('lastOrder', orderData);
+            const confirmedOrder = {
+                ...newOrder,
+                ...savedOrder,
 
-        // الاحتفاظ بنسخة sessionStorage للتوافق مع الكود القديم
-        sessionStorage.setItem('lastOrder', orderData);
+                id: savedOrder.id || newOrder.id,
 
-        // تفريغ السلة بعد نجاح حفظ الطلب
-        currentCart = [];
-        localStorage.removeItem('cart');
+                order_number:
+                    savedOrder.order_number ??
+                    newOrder.order_number ??
+                    '',
 
-        // فتح صفحة الشكر في الصفحة الرئيسية، وليس داخل iframe
-        if (window.top && window.top !== window.self) {
-            window.top.location.href = '/thank-you.html';
-        } else {
-            window.location.href = '/thank-you.html';
+                customer: {
+                    ...newOrder.customer,
+                    name:
+                        savedOrder.customer_name ??
+                        savedOrder.customer?.name ??
+                        newOrder.customer.name,
+
+                    phone:
+                        savedOrder.phone ??
+                        savedOrder.customer?.phone ??
+                        newOrder.customer.phone,
+
+                    gov:
+                        savedOrder.governorate ??
+                        savedOrder.customer?.gov ??
+                        newOrder.customer.gov,
+
+                    city:
+                        savedOrder.city ??
+                        savedOrder.customer?.city ??
+                        newOrder.customer.city,
+
+                    address:
+                        savedOrder.address ??
+                        savedOrder.customer?.address ??
+                        newOrder.customer.address
+                },
+
+                items: Array.isArray(savedOrder.items)
+                    ? savedOrder.items
+                    : orderItems,
+
+                subtotal: Number(
+                    savedOrder.subtotal ??
+                    newOrder.subtotal ??
+                    0
+                ),
+
+                sunBadgeFee: Number(
+                    savedOrder.sunbadge_fee ??
+                    savedOrder.sunBadgeFee ??
+                    0
+                ),
+
+                sunbadge_fee: Number(
+                    savedOrder.sunbadge_fee ??
+                    savedOrder.sunBadgeFee ??
+                    0
+                ),
+
+                shippingCost: Number(
+                    savedOrder.shipping_cost ??
+                    savedOrder.shippingCost ??
+                    newOrder.shippingCost ??
+                    0
+                ),
+
+                total: Number(savedOrder.total ?? 0),
+
+                shippingMethod:
+                    savedOrder.shipping_method ??
+                    savedOrder.shippingMethod ??
+                    newOrder.shippingMethod,
+
+                paymentMethod:
+                    savedOrder.payment_method ??
+                    savedOrder.paymentMethod ??
+                    newOrder.paymentMethod,
+
+                depositPercent: Number(
+                    savedOrder.deposit_percent ??
+                    savedOrder.depositPercent ??
+                    depositPercent
+                ),
+
+                depositAmount: Number(
+                    savedOrder.deposit_amount ??
+                    savedOrder.depositAmount ??
+                    0
+                ),
+
+                remainingAmount: Number(
+                    savedOrder.remaining_amount ??
+                    savedOrder.remainingAmount ??
+                    0
+                ),
+
+                paymentStatus:
+                    savedOrder.payment_status ??
+                    savedOrder.paymentStatus ??
+                    'Pending',
+
+                status: savedOrder.status || 'New',
+
+                // المسار يبقى داخليًا ولا نعرض رابطًا عامًا
+                paymentProofPath:
+                    savedOrder.payment_proof_path ||
+                    paymentProofPath
+            };
+
+            // مهم: لا نرسل Purchase من المتصفح هنا.
+            // الـ API يرسله عند انتقال حالة الطلب إلى Confirmed فقط.
+
+            window.currentCartSubtotal =
+                confirmedOrder.subtotal;
+
+            window.currentSunBadgeFee =
+                confirmedOrder.sunBadgeFee;
+
+            window.currentShippingCost =
+                confirmedOrder.shippingCost;
+
+            window.currentCartTotal =
+                confirmedOrder.subtotal +
+                confirmedOrder.sunBadgeFee;
+
+            window.currentCheckoutTotal =
+                confirmedOrder.total;
+
+            window.currentDepositAmount =
+                confirmedOrder.depositAmount;
+
+            window.currentRemainingAmount =
+                confirmedOrder.remainingAmount;
+
+            // إشعار واتساب
+            try {
+                const whatsappResponse = await fetch(
+                    '/api/send-whatsapp-order',
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(confirmedOrder)
+                    }
+                );
+
+                const whatsappResult =
+                    await whatsappResponse.json();
+
+                if (
+                    !whatsappResponse.ok ||
+                    !whatsappResult.success
+                ) {
+                    console.error(
+                        'WHATSAPP NOTIFICATION ERROR:',
+                        whatsappResult
+                    );
+                }
+            } catch (whatsappError) {
+                console.error(
+                    'WHATSAPP NOTIFICATION FAILED:',
+                    whatsappError
+                );
+            }
+
+            // حفظ الطلب المعتمد لصفحة الشكر
+            const orderData = JSON.stringify(confirmedOrder);
+
+            localStorage.setItem('lastOrder', orderData);
+            sessionStorage.setItem('lastOrder', orderData);
+
+            // تفريغ السلة بعد نجاح حفظ الطلب
+            currentCart = [];
+            localStorage.removeItem('cart');
+
+            // مسح مسار الإيصال من الذاكرة بعد نجاح الطلب
+            window.depositPaymentProofPath = '';
+            window.depositPaymentProofUrl = '';
+
+            if (window.top && window.top !== window.self) {
+                window.top.location.href = '/thank-you.html';
+            } else {
+                window.location.href = '/thank-you.html';
+            }
+
+        } catch (error) {
+            if (confirmButton) {
+                confirmButton.disabled = false;
+                confirmButton.classList.remove(
+                    'opacity-50',
+                    'cursor-not-allowed'
+                );
+            }
+
+            throw error;
         }
 
     } catch (error) {
         console.error('SUBMIT DEPOSIT ORDER ERROR:', error);
+
         alert(
             error && error.message
                 ? error.message
@@ -6372,6 +6408,7 @@ const confirmedOrder = {
         );
     }
 }
+
 
 function closeCheckoutModal() {
     document
