@@ -127,7 +127,7 @@ export default async function handler(req, res) {
                 return res.status(200).json({ success: true, duplicate: true });
             }
 
-            const { sendPushNotification } = require('../lib/push');
+            const { sendPushNotification } = await import('../lib/push.js');
             const title = type === 'visit'
                 ? 'زائر جديد على الموقع'
                 : 'إضافة منتج إلى السلة';
