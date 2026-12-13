@@ -2316,14 +2316,19 @@ if (isDepositOrder) {
                 updateData.payment_status = body.paymentStatus;
             }
 
-            if (Object.keys(updateData).length === 0) {
-                return res.status(400).json({
-                    success: false,
-                    error:
-                        'لم يتم إرسال حالة الطلب أو حالة الدفع.'
-                });
-            }
+           const isPaymentProofRejection =
+    body.rejectPaymentProof === true;
 
+if (
+    !isPaymentProofRejection &&
+    Object.keys(updateData).length === 0
+) {
+    return res.status(400).json({
+        success: false,
+        error:
+            'لم يتم إرسال حالة الطلب أو حالة الدفع.'
+    });
+}
             const oldOrderResult = await getSupabaseJson(
                 `${SUPABASE_URL}/rest/v1/orders` +
                 `?id=eq.${encodeURIComponent(orderId)}&select=*&limit=1`
@@ -2349,6 +2354,130 @@ if (isDepositOrder) {
                 oldOrderResult.data[0]
             );
 
+            // ==========================================
+            // رفض إيصال الدفع وإلغاء الطلب
+            // ==========================================
+
+            if (isPaymentProofRejection) {
+
+                const rejectionReason = String(
+                    body.paymentRejectionReason || ''
+                ).trim();
+
+                if (
+                    rejectionReason.length < 3 ||
+                    rejectionReason.length > 500
+                ) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'اكتب سبب الرفض بشكل صحيح (من 3 إلى 500 حرف).'
+                    });
+                }
+
+                const proofPath = normalizePaymentProofPath(
+                    oldOrder.payment_proof_path ||
+                    oldOrder.payment_proof_url ||
+                    oldOrder.paymentProofPath ||
+                    oldOrder.paymentProofUrl ||
+                    ''
+                );
+
+                if (!proofPath) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'لا يوجد إيصال دفع صالح لهذا الطلب.'
+                    });
+                }
+
+                const previousReason = String(
+                    oldOrder.payment_rejection_reason ||
+                    oldOrder.paymentRejectionReason ||
+                    ''
+                ).trim();
+
+                if (
+                    previousReason ||
+                    oldOrder.status === 'Cancelled' ||
+                    ['Paid', 'Failed', 'Refunded'].includes(
+                        String(oldOrder.payment_status || '')
+                    )
+                ) {
+                    return res.status(409).json({
+                        success: false,
+                        error: 'لا يمكن رفض هذا الإيصال؛ الطلب مرفوض أو ملغي أو حالة الدفع لا تسمح بذلك.'
+                    });
+                }
+
+                const rejectionData = {
+                    status: 'Cancelled',
+                    payment_status: 'Failed',
+                    payment_rejection_reason: rejectionReason,
+                    payment_rejected_at: new Date().toISOString()
+                };
+
+              const rejectionResult = await getSupabaseJson(
+    `${SUPABASE_URL}/rest/v1/orders` +
+    `?id=eq.${encodeURIComponent(orderId)}` +
+    `&payment_rejection_reason=is.null` +
+    `&status=not.eq.Cancelled` +
+    `&payment_status=not.in.(Paid,Failed,Refunded)`,
+                    {
+                        method: 'PATCH',
+                        headers: {
+                            Prefer: 'return=representation'
+                        },
+                        body: JSON.stringify(rejectionData)
+                    }
+                );
+
+                if (!rejectionResult.response.ok) {
+                    console.error(
+                        'PAYMENT PROOF REJECTION ERROR:',
+                        rejectionResult.data
+                    );
+
+                    return res.status(500).json({
+                        success: false,
+                        error: 'تعذر حفظ رفض الإيصال في قاعدة البيانات.'
+                    });
+                }
+
+              if (
+    !Array.isArray(rejectionResult.data) ||
+    rejectionResult.data.length === 0
+) {
+    return res.status(409).json({
+        success: false,
+        error: 'تغيرت حالة الطلب أو الدفع أثناء المراجعة. حدّث الصفحة وراجع الطلب مرة أخرى.'
+    });
+}
+
+                const rejectedOrder = normalizeOrder(
+                    rejectionResult.data[0]
+                );
+
+                // إشعار إداري واحد فقط، إذا كان مفعلاً.
+                // لا نرسل رسالة للعميل في هذه المرحلة.
+                try {
+                    await notifyWhatsAppOrder(
+                        'order_status',
+                        rejectedOrder
+                    );
+                } catch (notificationError) {
+                    console.error(
+                        'REJECTION ADMIN NOTIFICATION ERROR:',
+                        notificationError
+                    );
+                }
+
+                return res.status(200).json({
+                    success: true,
+                    message: 'تم رفض إيصال الدفع وإلغاء الطلب.',
+                    order: rejectedOrder
+                });
+            }
+
+            
             const { response, data } = await getSupabaseJson(
                 `${SUPABASE_URL}/rest/v1/orders` +
                 `?id=eq.${encodeURIComponent(orderId)}`,
