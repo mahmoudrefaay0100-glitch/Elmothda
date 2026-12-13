@@ -1485,12 +1485,59 @@ if (
                 ? normalizePaymentProofPath(paymentProofInput)
                 : '';
 
-            if (isDepositOrder && !paymentProofPath) {
-                return res.status(400).json({
-                    success: false,
-                    error: 'إيصال التحويل غير صالح. ارفع صورة الإيصال مرة أخرى.'
-                });
-            }
+           let paymentProofSession = null;
+let paymentProofTokenHash = '';
+
+if (isDepositOrder) {
+    if (!paymentProofPath) {
+        return res.status(400).json({
+            success: false,
+            error: 'إيصال التحويل غير صالح. ارفع صورة الإيصال مرة أخرى.'
+        });
+    }
+
+    const paymentProofToken = String(
+        order.paymentProofToken ||
+        order.payment_proof_token ||
+        ''
+    ).trim();
+
+    if (!paymentProofToken) {
+        return res.status(401).json({
+            success: false,
+            error: 'جلسة حماية الإيصال غير موجودة. ارفع الإيصال مرة أخرى.'
+        });
+    }
+
+    paymentProofSession = await getPaymentProofSession(
+        paymentProofToken
+    );
+
+    if (!paymentProofSession) {
+        return res.status(401).json({
+            success: false,
+            error: 'جلسة الإيصال غير صالحة أو انتهت صلاحيتها. ارفع الإيصال مرة أخرى.'
+        });
+    }
+
+    paymentProofTokenHash = crypto
+        .createHash('sha256')
+        .update(paymentProofToken)
+        .digest('hex');
+
+    const expectedProofPrefix =
+        `orders/${paymentProofSession.id}/`;
+
+    if (
+        paymentProofSession.storage_path !== paymentProofPath ||
+        !paymentProofPath.startsWith(expectedProofPrefix)
+    ) {
+        return res.status(403).json({
+            success: false,
+            error: 'الإيصال لا يطابق جلسة الرفع الخاصة به.'
+        });
+    }
+}
 
             if (!order.id && !order.order_number) {
                 return res.status(400).json({
