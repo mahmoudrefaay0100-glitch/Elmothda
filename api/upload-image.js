@@ -1,4 +1,6 @@
 
+import crypto from 'crypto';
+
 export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
 
@@ -63,7 +65,8 @@ export default async function handler(req, res) {
             fileName,
             fileType,
             fileData,
-            folder = 'products'
+            folder = 'products',
+            paymentProofToken
         } = body;
 
         const destinations = {
@@ -99,7 +102,7 @@ export default async function handler(req, res) {
         }
 
         // التحقق من جلسة الأدمن لكل مجلدات الإدارة.
-        // إيصالات العملاء مستثناة من تسجيل دخول الأدمن.
+        // إيصالات الدفع لها تحقق مستقل باستخدام جلسة رفع مؤقتة.
         if (folder !== 'payment-proofs') {
             if (!ADMIN_EMAIL) {
                 return res.status(500).json({
@@ -124,7 +127,6 @@ export default async function handler(req, res) {
 
             const accessToken = tokenMatch[1].trim();
 
-            // التحقق من التوكن لدى Supabase نفسه.
             const authResponse = await fetch(
                 `${SUPABASE_URL}/auth/v1/user`,
                 {
@@ -158,6 +160,148 @@ export default async function handler(req, res) {
                 return res.status(403).json({
                     success: false,
                     error: 'ليس لديك صلاحية رفع صور الإدارة'
+                });
+            }
+        }
+
+        // التحقق من جلسة رفع إيصال الدفع.
+        let paymentSession = null;
+
+        if (folder === 'payment-proofs') {
+            const secret =
+                process.env.PAYMENT_PROOF_SECRET || '';
+
+            if (!secret || secret.length < 32) {
+                return res.status(500).json({
+                    success: false,
+                    error: 'إعداد حماية إيصالات الدفع غير مكتمل'
+                });
+            }
+
+            if (
+                typeof paymentProofToken !== 'string' ||
+                !paymentProofToken.trim()
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'جلسة رفع الإيصال غير موجودة. أعد المحاولة من صفحة الطلب.'
+                });
+            }
+
+            const tokenParts = paymentProofToken.split('.');
+
+            if (tokenParts.length !== 3) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'جلسة رفع الإيصال غير صالحة'
+                });
+            }
+
+            const [
+                sessionId,
+                expiresAtText,
+                suppliedSignature
+            ] = tokenParts;
+
+            if (
+                !/^[0-9a-f-]{36}$/i.test(sessionId) ||
+                !/^\d+$/.test(expiresAtText) ||
+                !/^[0-9a-f]{64}$/i.test(suppliedSignature)
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'بيانات جلسة رفع الإيصال غير صالحة'
+                });
+            }
+
+            const expiresAt = Number(expiresAtText);
+
+            if (
+                !Number.isSafeInteger(expiresAt) ||
+                Date.now() > expiresAt
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'انتهت صلاحية جلسة رفع الإيصال. أعد المحاولة.'
+                });
+            }
+
+            const expectedSignature = crypto
+                .createHmac('sha256', secret)
+                .update(`${sessionId}.${expiresAtText}`)
+                .digest();
+
+            const suppliedBuffer = Buffer.from(
+                suppliedSignature,
+                'hex'
+            );
+
+            if (
+                suppliedBuffer.length !== expectedSignature.length ||
+                !crypto.timingSafeEqual(
+                    suppliedBuffer,
+                    expectedSignature
+                )
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'جلسة رفع الإيصال غير صالحة'
+                });
+            }
+
+            const tokenHash = crypto
+                .createHash('sha256')
+                .update(paymentProofToken)
+                .digest('hex');
+
+            const sessionResponse = await fetch(
+                `${SUPABASE_URL}/rest/v1/payment_proof_sessions` +
+                `?id=eq.${encodeURIComponent(sessionId)}` +
+                `&token_hash=eq.${tokenHash}` +
+                '&used_at=is.null&select=*&limit=1',
+                {
+                    method: 'GET',
+                    signal: controller.signal,
+                    headers: {
+                        apikey: SUPABASE_SECRET_KEY,
+                        Authorization: `Bearer ${SUPABASE_SECRET_KEY}`
+                    }
+                }
+            );
+
+            if (!sessionResponse.ok) {
+                throw new Error(
+                    'تعذر التحقق من جلسة رفع الإيصال'
+                );
+            }
+
+            const sessions = await sessionResponse.json();
+
+            if (
+                !Array.isArray(sessions) ||
+                sessions.length !== 1
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'جلسة رفع الإيصال غير موجودة أو تم استخدامها'
+                });
+            }
+
+            paymentSession = sessions[0];
+
+            if (
+                new Date(paymentSession.expires_at).getTime() <= Date.now()
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'انتهت صلاحية جلسة رفع الإيصال. أعد المحاولة.'
+                });
+            }
+
+            if (paymentSession.storage_path) {
+                return res.status(409).json({
+                    success: false,
+                    error: 'تم رفع إيصال لهذه الجلسة بالفعل'
                 });
             }
         }
@@ -280,8 +424,10 @@ export default async function handler(req, res) {
                 .toString(36)
                 .substring(2, 10)}.${extension}`;
 
-        const filePath =
-            `${destination.folder}/${safeFileName}`;
+        // إيصال الدفع يوضع داخل مجلد خاص بجلسة الرفع.
+        const filePath = folder === 'payment-proofs'
+            ? `orders/${paymentSession.id}/${safeFileName}`
+            : `${destination.folder}/${safeFileName}`;
 
         const uploadUrl =
             `${SUPABASE_URL}/storage/v1/object/` +
@@ -328,6 +474,65 @@ export default async function handler(req, res) {
                 details,
                 status: uploadResponse.status
             });
+        }
+
+        // تسجيل مسار الإيصال داخل جلسة الرفع.
+        if (folder === 'payment-proofs') {
+            const updateResponse = await fetch(
+                `${SUPABASE_URL}/rest/v1/payment_proof_sessions` +
+                `?id=eq.${encodeURIComponent(paymentSession.id)}` +
+                '&used_at=is.null&storage_path=is.null',
+                {
+                    method: 'PATCH',
+                    signal: controller.signal,
+                    headers: {
+                        apikey: SUPABASE_SECRET_KEY,
+                        Authorization: `Bearer ${SUPABASE_SECRET_KEY}`,
+                        'Content-Type': 'application/json',
+                        Prefer: 'return=representation'
+                    },
+                    body: JSON.stringify({
+                        storage_path: filePath
+                    })
+                }
+            );
+
+            let updatedSessions = [];
+
+            if (updateResponse.ok) {
+                updatedSessions = await updateResponse.json();
+            }
+
+            if (
+                !updateResponse.ok ||
+                !Array.isArray(updatedSessions) ||
+                updatedSessions.length !== 1
+            ) {
+                // حذف الصورة التي رُفعت إذا تعذر ربطها بالجلسة.
+                try {
+                    await fetch(
+                        `${SUPABASE_URL}/storage/v1/object/` +
+                        `${destination.bucket}/${filePath}`,
+                        {
+                            method: 'DELETE',
+                            headers: {
+                                apikey: SUPABASE_SECRET_KEY,
+                                Authorization: `Bearer ${SUPABASE_SECRET_KEY}`
+                            }
+                        }
+                    );
+                } catch (cleanupError) {
+                    console.error(
+                        'PAYMENT PROOF CLEANUP ERROR:',
+                        cleanupError?.message
+                    );
+                }
+
+                return res.status(409).json({
+                    success: false,
+                    error: 'تعذر ربط الإيصال بجلسة الرفع. أعد المحاولة.'
+                });
+            }
         }
 
         const imageUrl =
