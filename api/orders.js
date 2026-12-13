@@ -1789,12 +1789,64 @@ module.exports = async function handler(req, res) {
         // العمليات الإدارية
         // =====================================================
 
+      
+        // التحقق من صلاحية جلسة الإدارة لدى Supabase
         if (!token) {
             return res.status(401).json({
                 success: false,
-                error: 'غير مصرح'
+                error: 'يجب تسجيل الدخول للإدارة أولاً'
             });
         }
+
+        const ADMIN_EMAIL = (
+            process.env.ADMIN_EMAIL || ''
+        ).trim().toLowerCase();
+
+        const SUPABASE_ANON_KEY =
+            process.env.SUPABASE_ANON_KEY || '';
+
+        if (!ADMIN_EMAIL || !SUPABASE_ANON_KEY) {
+            return res.status(500).json({
+                success: false,
+                error: 'إعدادات التحقق من الإدارة غير مكتملة'
+            });
+        }
+
+        const authResponse = await fetch(
+            `${SUPABASE_URL}/auth/v1/user`,
+            {
+                method: 'GET',
+                headers: {
+                    apikey: SUPABASE_ANON_KEY,
+                    Authorization: `Bearer ${String(token).trim()}`
+                },
+                cache: 'no-store'
+            }
+        );
+
+        if (!authResponse.ok) {
+            return res.status(401).json({
+                success: false,
+                error: 'جلسة الإدارة غير صالحة. سجل الدخول مرة أخرى.'
+            });
+        }
+
+        const authUser = await authResponse.json();
+
+        const authenticatedEmail = String(
+            authUser?.email || ''
+        ).trim().toLowerCase();
+
+        if (
+            !authUser?.id ||
+            authenticatedEmail !== ADMIN_EMAIL
+        ) {
+            return res.status(403).json({
+                success: false,
+                error: 'ليس لديك صلاحية تنفيذ عمليات الإدارة'
+            });
+        }
+
 
         // =====================================================
         // جلب كل الطلبات للإدارة
