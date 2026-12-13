@@ -9179,6 +9179,64 @@ const proofHtml = validProofUrl
         </div>
     `;
 
+
+        content.innerHTML = `
+            <div class="space-y-5 text-right">
+
+                <div class="bg-neutral-800 rounded-xl p-4">
+                    <h3 class="text-white font-bold text-lg mb-3">
+                        بيانات العميل
+                    </h3>
+                    <p class="text-gray-300">الاسم: ${escapeHtml(customerName)}</p>
+                    <p class="text-gray-300">الهاتف: ${escapeHtml(customerPhone)}</p>
+                    <p class="text-gray-300">المحافظة: ${escapeHtml(customerGov)}</p>
+                    <p class="text-gray-300">المدينة: ${escapeHtml(customerCity)}</p>
+                    <p class="text-gray-300">العنوان: ${escapeHtml(customerAddress)}</p>
+                </div>
+
+                <div class="bg-neutral-800 rounded-xl p-4">
+                    <h3 class="text-white font-bold text-lg mb-3">
+                        المنتجات
+                    </h3>
+                    ${itemsHtml}
+                </div>
+
+                <div class="bg-neutral-800 rounded-xl p-4 space-y-2">
+                    <h3 class="text-white font-bold text-lg mb-3">
+                        ملخص الحساب
+                    </h3>
+                    <p class="text-gray-300">الإجمالي قبل الشحن: ${money(subtotal)}</p>
+                    <p class="text-gray-300">رسوم صن بيدج: ${money(sunBadgeFee)}</p>
+                    <p class="text-gray-300">الشحن: ${money(shippingCost)}</p>
+                    <p class="text-white font-bold">الإجمالي: ${money(total)}</p>
+                    <p class="text-gray-300">العربون: ${money(depositAmount)}</p>
+                    <p class="text-yellow-400 font-bold">المتبقي: ${money(remainingAmount)}</p>
+                </div>
+
+                <div class="bg-neutral-800 rounded-xl p-4">
+                    <h3 class="text-white font-bold mb-2">حالة الطلب والدفع</h3>
+                    <p class="text-gray-300">حالة الطلب: ${escapeHtml(orderStatus)}</p>
+                    <p class="text-gray-300">طريقة الدفع: ${escapeHtml(paymentMethod)}</p>
+                    <p class="text-gray-300">حالة الدفع: ${escapeHtml(paymentStatus)}</p>
+                    <p class="text-gray-300">نسبة العربون: ${depositPercent}%</p>
+                </div>
+
+                ${proofHtml}
+
+            </div>
+        `;
+
+    } catch (error) {
+        console.error('OPEN ADMIN ORDER DETAILS ERROR:', error);
+
+        content.innerHTML = `
+            <p class="text-center text-red-400 p-5">
+                ${escapeHtml(error?.message || 'تعذر تحميل تفاصيل الطلب')}
+            </p>
+        `;
+    }
+};
+
         
 /* ==========================================
    إشعارات الطلبات الجديدة - المتحدة
@@ -19230,6 +19288,7 @@ function printAccountingExpenses() {
 </div>
 
 <script>
+    
 (function moveCartAndCustomizerModalsToBody() {
     // Keep floating purchase UI outside hidden admin panels.
     ['cart-drawer-overlay', 'cart-drawer', 'checkout-modal', 'product-detail-modal'].forEach(function (id) {
