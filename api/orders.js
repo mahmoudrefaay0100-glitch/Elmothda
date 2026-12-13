@@ -375,6 +375,108 @@ module.exports = async function handler(req, res) {
                 : `${SUPABASE_URL}/storage/v1${data.signedURL.startsWith('/') ? '' : '/'}${data.signedURL}`;
         }
 
+
+function getPaymentProofSecret() {
+    return process.env.PAYMENT_PROOF_SECRET || '';
+}
+
+function createPaymentProofToken(sessionId, expiresAt) {
+    const secret = getPaymentProofSecret();
+
+    if (!secret || secret.length < 32) {
+        throw new Error('PAYMENT_PROOF_SECRET is missing or too short');
+    }
+
+    const payload = `${sessionId}.${expiresAt}`;
+
+    const signature = crypto
+        .createHmac('sha256', secret)
+        .update(payload)
+        .digest('hex');
+
+    return `${payload}.${signature}`;
+}
+
+function verifyPaymentProofToken(token) {
+    try {
+        const secret = getPaymentProofSecret();
+
+        if (!secret || secret.length < 32) return null;
+
+        const parts = String(token || '').split('.');
+
+        if (parts.length !== 3) return null;
+
+        const [sessionId, expiresAtText, suppliedSignature] = parts;
+
+        if (
+            !/^[0-9a-f-]{36}$/i.test(sessionId) ||
+            !/^\d+$/.test(expiresAtText) ||
+            !/^[0-9a-f]{64}$/i.test(suppliedSignature)
+        ) return null;
+
+        const expiresAt = Number(expiresAtText);
+
+        if (!Number.isSafeInteger(expiresAt)) return null;
+        if (Date.now() > expiresAt) return null;
+
+        const expectedSignature = crypto
+            .createHmac('sha256', secret)
+            .update(`${sessionId}.${expiresAtText}`)
+            .digest();
+
+        const suppliedBuffer = Buffer.from(
+            suppliedSignature,
+            'hex'
+        );
+
+        if (
+            suppliedBuffer.length !== expectedSignature.length ||
+            !crypto.timingSafeEqual(
+                suppliedBuffer,
+                expectedSignature
+            )
+        ) return null;
+
+        return { sessionId, expiresAt };
+    } catch {
+        return null;
+    }
+}
+
+async function getPaymentProofSession(token) {
+    const verified = verifyPaymentProofToken(token);
+
+    if (!verified) return null;
+
+    const tokenHash = crypto
+        .createHash('sha256')
+        .update(String(token))
+        .digest('hex');
+
+    const result = await getSupabaseJson(
+        `${SUPABASE_URL}/rest/v1/payment_proof_sessions` +
+        `?id=eq.${encodeURIComponent(verified.sessionId)}` +
+        `&token_hash=eq.${tokenHash}` +
+        '&used_at=is.null&select=*&limit=1'
+    );
+
+    if (
+        !result.response.ok ||
+        !Array.isArray(result.data) ||
+        result.data.length !== 1
+    ) return null;
+
+    const session = result.data[0];
+
+    if (new Date(session.expires_at).getTime() <= Date.now()) {
+        return null;
+    }
+
+    return session;
+}
+
+        
         function sha256(value) {
             return crypto
                 .createHash('sha256')
@@ -1173,6 +1275,72 @@ module.exports = async function handler(req, res) {
                 )
             );
         }
+
+
+if (
+    req.method === 'POST' &&
+    req.body?.action === 'create_payment_proof_session'
+) {
+    try {
+        const sessionId = crypto.randomUUID();
+        const expiresAt = Date.now() + (15 * 60 * 1000);
+
+        const token = createPaymentProofToken(
+            sessionId,
+            expiresAt
+        );
+
+        const tokenHash = crypto
+            .createHash('sha256')
+            .update(token)
+            .digest('hex');
+
+        const result = await getSupabaseJson(
+            `${SUPABASE_URL}/rest/v1/payment_proof_sessions`,
+            {
+                method: 'POST',
+                headers: {
+                    ...supabaseHeaders,
+                    Prefer: 'return=representation'
+                },
+                body: JSON.stringify({
+                    id: sessionId,
+                    order_id: sessionId,
+                    token_hash: tokenHash,
+                    expires_at: new Date(expiresAt).toISOString()
+                })
+            }
+        );
+
+        if (!result.response.ok) {
+            console.error(
+                'PAYMENT PROOF SESSION ERROR:',
+                result.response.status,
+                result.data || result.text
+            );
+
+            return res.status(500).json({
+                success: false,
+                error: 'تعذر تجهيز رفع إيصال الدفع.'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            sessionId,
+            token,
+            expiresAt
+        });
+    } catch (error) {
+        console.error('PAYMENT PROOF SESSION ERROR:', error);
+
+        return res.status(500).json({
+            success: false,
+            error: 'حدث خطأ أثناء تجهيز رفع الإيصال.'
+        });
+    }
+}
+
 
         // =====================================================
         // تتبع الطلبات العامة
