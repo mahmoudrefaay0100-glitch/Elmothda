@@ -19667,12 +19667,35 @@ function printAccountingExpenses() {
         if (status) status.textContent = 'جارٍ تفعيل الإشعارات...';
 
         try {
-            // Ask for notification permission immediately during the button click.
-            // Waiting for a network request first can consume the browser's user activation.
-            if (status) status.textContent = 'جارٍ طلب إذن الإشعارات من المتصفح...';
-            const permission = await Notification.requestPermission();
+            // Diagnose the browser permission state before requesting it.
+            let permission = Notification.permission;
+            const permissionLabels = {
+                granted: 'مسموح',
+                denied: 'محظور',
+                default: 'لم يتم الاختيار بعد'
+            };
+            if (status) {
+                status.textContent = 'حالة إذن المتصفح الحالية: ' +
+                    (permissionLabels[permission] || permission) + '.';
+            }
+
+            if (permission === 'denied') {
+                throw new Error('المتصفح حظر الإشعارات لهذا الموقع. افتح إعدادات أذونات الموقع واجعل Notifications على Allow، ثم حدّث الصفحة.');
+            }
+
             if (permission !== 'granted') {
-                throw new Error('لم يتم السماح بإشعارات المتصفح. راجع إعدادات إذن الإشعارات لهذا الموقع.');
+                if (status) status.textContent += ' جارٍ طلب الإذن الآن...';
+                permission = await Promise.race([
+                    Notification.requestPermission(),
+                    new Promise((_, reject) => {
+                        setTimeout(() => reject(new Error('المتصفح لم يُرجع نتيجة طلب الإذن خلال 10 ثوانٍ. لم يتم تغيير أي إعدادات.')), 10000);
+                    })
+                ]);
+            }
+
+            if (permission !== 'granted') {
+                throw new Error('لم يتم السماح بإشعارات المتصفح. الحالة الحالية: ' +
+                    (permissionLabels[permission] || permission) + '.');
             }
 
             if (status) status.textContent = 'تم السماح بالإشعارات. جارٍ الاتصال بخدمة الإشعارات...';
