@@ -1,11 +1,12 @@
 
 export default async function handler(req, res) {
-    if (req.method !== "POST") {
-        res.setHeader("Allow", "POST");
+    res.setHeader('Cache-Control', 'no-store');
 
+    if (req.method !== 'POST') {
+        res.setHeader('Allow', 'POST');
         return res.status(405).json({
             success: false,
-            error: "Method not allowed"
+            error: 'Method not allowed'
         });
     }
 
@@ -14,88 +15,77 @@ export default async function handler(req, res) {
 
     try {
         const SUPABASE_URL = (
-            process.env.SUPABASE_URL || ""
-        ).replace(/\/+$/, "");
+            process.env.SUPABASE_URL || ''
+        ).replace(/\/+$/, '');
 
         const SUPABASE_SECRET_KEY =
-            process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+            process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
-        if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
+        const SUPABASE_ANON_KEY =
+            process.env.SUPABASE_ANON_KEY || '';
+
+        const ADMIN_EMAIL = (
+            process.env.ADMIN_EMAIL || ''
+        ).trim().toLowerCase();
+
+        if (
+            !SUPABASE_URL ||
+            !SUPABASE_SECRET_KEY ||
+            !SUPABASE_ANON_KEY
+        ) {
             return res.status(500).json({
                 success: false,
-                error: "متغيرات Supabase غير موجودة في Vercel"
+                error: 'متغيرات Supabase غير مكتملة في Vercel'
             });
         }
 
         let body = req.body;
 
-        if (typeof body === "string") {
+        if (typeof body === 'string') {
             try {
                 body = JSON.parse(body);
             } catch {
                 return res.status(400).json({
                     success: false,
-                    error: "بيانات الطلب غير صالحة"
+                    error: 'بيانات الطلب غير صالحة'
                 });
             }
+        }
+
+        if (!body || typeof body !== 'object') {
+            return res.status(400).json({
+                success: false,
+                error: 'بيانات الطلب غير صالحة'
+            });
         }
 
         const {
             fileName,
             fileType,
             fileData,
-            folder = "products"
-        } = body || {};
-
-        if (
-            typeof fileData !== "string" ||
-            !fileData.trim()
-        ) {
-            return res.status(400).json({
-                success: false,
-                error: "لم يتم إرسال الصورة"
-            });
-        }
-
-        const allowedTypes = {
-            "image/jpeg": "jpg",
-            "image/jpg": "jpg",
-            "image/png": "png",
-            "image/webp": "webp"
-        };
-
-        const normalizedFileType =
-            fileType === "image/jpg"
-                ? "image/jpeg"
-                : fileType;
-
-        if (!allowedTypes[fileType]) {
-            return res.status(400).json({
-                success: false,
-                error: "نوع الصورة غير مدعوم. استخدم JPG أو PNG أو WEBP"
-            });
-        }
+            folder = 'products'
+        } = body;
 
         const destinations = {
             products: {
-                bucket: "product-images",
-                folder: "products",
-                prefix: "product"
+                bucket: 'product-images',
+                folder: 'products',
+                prefix: 'product'
             },
             offers: {
-                bucket: "product-images",
-                folder: "offers",
-                prefix: "offer"
+                bucket: 'product-images',
+                folder: 'offers',
+                prefix: 'offer'
             },
-            "payment-proofs": {
-                bucket: "payment-proofs",
-                folder: "orders",
-                prefix: "payment"
+            'payment-proofs': {
+                bucket: 'payment-proofs',
+                folder: 'orders',
+                prefix: 'payment'
             },
-            "design-previews": {
-                bucket: "product-images",
-                folder: "design-previews",
-                prefix: "design"
+            'design-previews': {
+                bucket: 'product-images',
+                folder: 'design-previews',
+                prefix: 'design'
             }
         };
 
@@ -104,16 +94,110 @@ export default async function handler(req, res) {
         if (!destination) {
             return res.status(400).json({
                 success: false,
-                error: "مجلد رفع الصور غير مسموح به"
+                error: 'مجلد رفع الصور غير مسموح به'
             });
         }
 
-        const commaIndex = fileData.indexOf(",");
+        // التحقق من جلسة الأدمن لكل مجلدات الإدارة.
+        // إيصالات العملاء مستثناة من تسجيل دخول الأدمن.
+        if (folder !== 'payment-proofs') {
+            if (!ADMIN_EMAIL) {
+                return res.status(500).json({
+                    success: false,
+                    error: 'إعداد ADMIN_EMAIL غير موجود في Vercel'
+                });
+            }
+
+            const authorization =
+                req.headers.authorization || '';
+
+            const tokenMatch = authorization.match(
+                /^Bearer\s+(.+)$/i
+            );
+
+            if (!tokenMatch) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'يجب تسجيل الدخول للإدارة أولاً'
+                });
+            }
+
+            const accessToken = tokenMatch[1].trim();
+
+            // التحقق من التوكن لدى Supabase نفسه.
+            const authResponse = await fetch(
+                `${SUPABASE_URL}/auth/v1/user`,
+                {
+                    method: 'GET',
+                    signal: controller.signal,
+                    headers: {
+                        apikey: SUPABASE_ANON_KEY,
+                        Authorization: `Bearer ${accessToken}`
+                    }
+                }
+            );
+
+            if (!authResponse.ok) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'جلسة الإدارة غير صالحة. سجل الدخول مرة أخرى.'
+                });
+            }
+
+            const authUser = await authResponse.json();
+
+            const authenticatedEmail = String(
+                authUser?.email || ''
+            ).trim().toLowerCase();
+
+            if (
+                !authUser?.id ||
+                !authenticatedEmail ||
+                authenticatedEmail !== ADMIN_EMAIL
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'ليس لديك صلاحية رفع صور الإدارة'
+                });
+            }
+        }
+
+        if (
+            typeof fileData !== 'string' ||
+            !fileData.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                error: 'لم يتم إرسال الصورة'
+            });
+        }
+
+        const allowedTypes = {
+            'image/jpeg': 'jpg',
+            'image/jpg': 'jpg',
+            'image/png': 'png',
+            'image/webp': 'webp'
+        };
+
+        const normalizedFileType =
+            fileType === 'image/jpg'
+                ? 'image/jpeg'
+                : fileType;
+
+        if (!allowedTypes[normalizedFileType]) {
+            return res.status(400).json({
+                success: false,
+                error: 'نوع الصورة غير مدعوم. استخدم JPG أو PNG أو WEBP'
+            });
+        }
+
+        const commaIndex = fileData.indexOf(',');
+
         const base64Data = commaIndex >= 0
             ? fileData.substring(commaIndex + 1)
             : fileData;
 
-        const normalizedBase64 = base64Data.replace(/\s/g, "");
+        const normalizedBase64 = base64Data.replace(/\s/g, '');
 
         if (
             !normalizedBase64 ||
@@ -122,27 +206,36 @@ export default async function handler(req, res) {
         ) {
             return res.status(400).json({
                 success: false,
-                error: "بيانات الصورة غير صالحة"
+                error: 'بيانات الصورة غير صالحة'
             });
         }
 
-        const fileBuffer = Buffer.from(normalizedBase64, "base64");
+        const fileBuffer = Buffer.from(
+            normalizedBase64,
+            'base64'
+        );
 
         if (!fileBuffer.length) {
             return res.status(400).json({
                 success: false,
-                error: "الصورة فارغة أو غير صالحة"
+                error: 'الصورة فارغة أو غير صالحة'
             });
         }
 
-        if (fileBuffer.length > 10 * 1024 * 1024) {
+        const maxSize = folder === 'payment-proofs'
+            ? 5 * 1024 * 1024
+            : 10 * 1024 * 1024;
+
+        if (fileBuffer.length > maxSize) {
             return res.status(400).json({
                 success: false,
-                error: "حجم الصورة يجب ألا يتجاوز 10 ميجابايت"
+                error: folder === 'payment-proofs'
+                    ? 'حجم إيصال التحويل يجب ألا يتجاوز 5 ميجابايت'
+                    : 'حجم الصورة يجب ألا يتجاوز 10 ميجابايت'
             });
         }
 
-        // التحقق من نوع الملف الفعلي، وليس امتداده فقط.
+        // التحقق من نوع الصورة الحقيقي.
         const isJpeg =
             fileBuffer.length >= 3 &&
             fileBuffer[0] === 0xff &&
@@ -160,26 +253,23 @@ export default async function handler(req, res) {
 
         const isWebp =
             fileBuffer.length >= 12 &&
-            fileBuffer.toString("ascii", 0, 4) === "RIFF" &&
-            fileBuffer.toString("ascii", 8, 12) === "WEBP";
+            fileBuffer.toString('ascii', 0, 4) === 'RIFF' &&
+            fileBuffer.toString('ascii', 8, 12) === 'WEBP';
 
         let actualType = null;
 
         if (isJpeg) {
-            actualType = "image/jpeg";
+            actualType = 'image/jpeg';
         } else if (isPng) {
-            actualType = "image/png";
+            actualType = 'image/png';
         } else if (isWebp) {
-            actualType = "image/webp";
+            actualType = 'image/webp';
         }
 
-        if (
-            !actualType ||
-            actualType !== normalizedFileType
-        ) {
+        if (!actualType || actualType !== normalizedFileType) {
             return res.status(400).json({
                 success: false,
-                error: "محتوى الصورة غير صالح أو لا يتوافق مع نوع الملف"
+                error: 'محتوى الصورة غير صالح أو لا يتوافق مع نوع الملف'
             });
         }
 
@@ -198,13 +288,13 @@ export default async function handler(req, res) {
             `${destination.bucket}/${filePath}`;
 
         const uploadResponse = await fetch(uploadUrl, {
-            method: "POST",
+            method: 'POST',
             signal: controller.signal,
             headers: {
                 apikey: SUPABASE_SECRET_KEY,
                 Authorization: `Bearer ${SUPABASE_SECRET_KEY}`,
-                "Content-Type": actualType,
-                "x-upsert": "false"
+                'Content-Type': actualType,
+                'x-upsert': 'false'
             },
             body: fileBuffer
         });
@@ -212,11 +302,11 @@ export default async function handler(req, res) {
         const responseText = await uploadResponse.text();
 
         if (!uploadResponse.ok) {
-            console.error("SUPABASE STORAGE ERROR:", {
+            console.error('SUPABASE STORAGE ERROR:', {
                 status: uploadResponse.status,
-                response: responseText,
                 bucket: destination.bucket,
-                path: filePath
+                path: filePath,
+                response: responseText
             });
 
             let details = responseText;
@@ -234,7 +324,7 @@ export default async function handler(req, res) {
 
             return res.status(502).json({
                 success: false,
-                error: "فشل رفع الصورة إلى Supabase Storage",
+                error: 'فشل رفع الصورة إلى Supabase Storage',
                 details,
                 status: uploadResponse.status
             });
@@ -244,10 +334,9 @@ export default async function handler(req, res) {
             `${SUPABASE_URL}/storage/v1/object/public/` +
             `${destination.bucket}/${filePath}`;
 
-        // إرجاع الاسمين لدعم الأكواد الحالية والقديمة.
         return res.status(200).json({
             success: true,
-            message: "تم رفع الصورة بنجاح",
+            message: 'تم رفع الصورة بنجاح',
             url: imageUrl,
             image_url: imageUrl,
             fileName: fileName || safeFileName,
@@ -256,19 +345,19 @@ export default async function handler(req, res) {
         });
 
     } catch (error) {
-        const timedOut = error?.name === "AbortError";
+        const timedOut = error?.name === 'AbortError';
 
-        console.error("UPLOAD IMAGE FUNCTION ERROR:", {
-            message: error?.message || "Unknown error",
+        console.error('UPLOAD IMAGE FUNCTION ERROR:', {
+            message: error?.message || 'Unknown error',
             timedOut
         });
 
         return res.status(timedOut ? 504 : 500).json({
             success: false,
             error: timedOut
-                ? "انتهت مهلة الاتصال أثناء رفع الصورة"
-                : "حدث خطأ أثناء رفع الصورة",
-            details: error?.message || "خطأ غير معروف"
+                ? 'انتهت مهلة الاتصال أثناء رفع الصورة'
+                : 'حدث خطأ أثناء رفع الصورة',
+            details: error?.message || 'خطأ غير معروف'
         });
     } finally {
         clearTimeout(timeout);
