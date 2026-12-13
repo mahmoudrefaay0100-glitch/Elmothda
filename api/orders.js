@@ -1,5 +1,5 @@
-
 const crypto = require('crypto');
+
 module.exports = async function handler(req, res) {
     try {
         const SUPABASE_URL =
@@ -301,7 +301,7 @@ module.exports = async function handler(req, res) {
             };
         }
 
-                // =====================================================
+        // =====================================================
         // Meta Conversions API - Purchase
         // =====================================================
 
@@ -344,8 +344,6 @@ module.exports = async function handler(req, res) {
 
             const eventId = `purchase_${order.id}`;
 
-            // منع إرسال نفس Purchase أكثر من مرة.
-            // نسمح بإعادة المحاولة فقط لو المحاولة السابقة فشلت.
             const claimUrl =
                 `${SUPABASE_URL}/rest/v1/orders` +
                 `?id=eq.${encodeURIComponent(order.id)}` +
@@ -491,30 +489,30 @@ module.exports = async function handler(req, res) {
                 }
 
                 const eventPayload = {
-    data: [{
-        event_name: 'Purchase',
-        event_time: Math.floor(Date.now() / 1000),
-        event_id: eventId,
-        action_source: 'website',
-        event_source_url:
-            order.meta_event_source_url ||
-            process.env.SITE_URL ||
-            'https://www.elmothdafurniture.com/',
-        user_data: userData,
-        custom_data: {
-            currency: 'EGP',
-            value,
-            content_type: 'product',
-            contents,
-            num_items: contents.reduce(
-                (sum, item) => sum + item.quantity,
-                0
-            )
-        }
-    }],
-    test_event_code: 'TEST77201'
-};
-                
+                    data: [{
+                        event_name: 'Purchase',
+                        event_time: Math.floor(Date.now() / 1000),
+                        event_id: eventId,
+                        action_source: 'website',
+                        event_source_url:
+                            order.meta_event_source_url ||
+                            process.env.SITE_URL ||
+                            'https://www.elmothdafurniture.com/',
+                        user_data: userData,
+                        custom_data: {
+                            currency: 'EGP',
+                            value,
+                            content_type: 'product',
+                            contents,
+                            num_items: contents.reduce(
+                                (sum, item) => sum + item.quantity,
+                                0
+                            )
+                        }
+                    }],
+                    test_event_code: 'TEST77201'
+                };
+
                 const graphVersion =
                     process.env.META_GRAPH_API_VERSION || 'v23.0';
 
@@ -583,7 +581,7 @@ module.exports = async function handler(req, res) {
                 return false;
             }
         }
-        
+
         // =====================================================
         // إعدادات إشعارات واتساب
         // =====================================================
@@ -622,7 +620,6 @@ module.exports = async function handler(req, res) {
 
         // =====================================================
         // تنظيف نصوص قوالب واتساب
-        // يمنع الأسطر الجديدة و Tab والمسافات الزائدة
         // =====================================================
 
         function sanitizeTemplateParameter(value) {
@@ -935,8 +932,6 @@ module.exports = async function handler(req, res) {
                     return false;
                 }
 
-                // الإصلاح الأساسي:
-                // تنظيف كل متغيرات القالب قبل إرسالها إلى Meta.
                 const templateParameters = parameters.map(value => ({
                     type: 'text',
                     text: sanitizeTemplateParameter(value)
@@ -1277,6 +1272,7 @@ module.exports = async function handler(req, res) {
                 shipping_cost: Number(order.shipping_cost || 0),
                 payment_method: order.payment_method || '',
                 payment_status: order.payment_status || 'Pending',
+                payment_proof_url: order.payment_proof_url || '',
                 deposit_percent: Number(order.deposit_percent || 0),
 
                 deposit_amount: Number(
@@ -1315,6 +1311,51 @@ module.exports = async function handler(req, res) {
 
         if (req.method === 'POST') {
             const order = req.body || {};
+
+            // =====================================================
+            // التحقق من إيصال الدفع لطلبات Deposit فقط
+            // =====================================================
+
+            const paymentMethod = String(firstNonEmpty(
+                order.paymentMethod,
+                order.payment_method
+            )).trim().toLowerCase();
+
+            const isDepositOrder = paymentMethod === 'deposit';
+
+            const paymentProofUrl = String(firstNonEmpty(
+                order.paymentProofUrl,
+                order.payment_proof_url
+            )).trim();
+
+            if (isDepositOrder) {
+                if (!paymentProofUrl) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'يجب رفع صورة إيصال التحويل قبل تسجيل طلب Deposit.'
+                    });
+                }
+
+                let proofUrl;
+
+                try {
+                    proofUrl = new URL(paymentProofUrl);
+                } catch {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'رابط إيصال التحويل غير صالح.'
+                    });
+                }
+
+                if (
+                    !['https:', 'http:'].includes(proofUrl.protocol)
+                ) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'رابط إيصال التحويل غير صالح.'
+                    });
+                }
+            }
 
             if (!order.id && !order.order_number) {
                 return res.status(400).json({
@@ -1671,15 +1712,24 @@ module.exports = async function handler(req, res) {
                 deposit_amount: depositAmount,
                 remaining_amount: remainingAmount,
 
-                payment_status:
-                    order.paymentStatus ??
-                    order.payment_status ??
-                    'Pending',
+                // طلبات Deposit تظل Pending حتى مراجعة الإيصال يدويًا
+                payment_status: isDepositOrder
+                    ? 'Pending'
+                    : (
+                        order.paymentStatus ??
+                        order.payment_status ??
+                        'Pending'
+                    ),
 
-                payment_proof_url:
-                    order.paymentProofUrl ??
-                    order.payment_proof_url ??
-                    '',
+                // حفظ رابط إيصال التحويل المرفوع
+                payment_proof_url: isDepositOrder
+                    ? paymentProofUrl
+                    : (
+                        order.paymentProofUrl ??
+                        order.payment_proof_url ??
+                        ''
+                    ),
+
                 // بيانات تتبع Meta التي وصلت من صفحة الطلب
                 meta_fbp: String(
                     order._fbp || order.fbp || ''
@@ -2001,6 +2051,7 @@ module.exports = async function handler(req, res) {
             }
 
             const updatedOrder = normalizeOrder(data[0]);
+
             // إرسال Purchase فقط عند انتقال الطلب إلى Confirmed
             if (
                 updateData.status === 'Confirmed' &&
@@ -2008,6 +2059,7 @@ module.exports = async function handler(req, res) {
             ) {
                 await sendMetaPurchase(updatedOrder);
             }
+
             if (
                 updateData.status !== undefined &&
                 updateData.status !== oldOrder.status
