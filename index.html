@@ -2359,17 +2359,47 @@
     </button>
 
 </div>
-          
+
+<div class="bg-neutral-900 border border-amber-500 rounded-xl p-4 mt-4 text-white">
+    <h3 class="font-bold text-amber-400 mb-3">
+        بيانات تحويل العربون
+    </h3>
+
+    <p>إنستا باي: <strong>01098861128</strong></p>
+    <p>فودافون كاش: <strong>01098861128</strong></p>
+    <p>اسم المستلم: <strong>محمود رفاعي السيد رفاعي</strong></p>
+
+    <p class="text-amber-400 mt-3">
+        حوّل مبلغ العربون الموضح بالأعلى ثم ارفع صورة الإيصال.
+    </p>
+
+    <label class="block mt-4 mb-2">
+        صورة إيصال التحويل
+    </label>
+
+    <input
+        type="file"
+        id="deposit-payment-proof"
+        accept="image/*"
+        onchange="uploadDepositProof(this)"
+        class="w-full text-sm"
+    >
+
+    <p id="deposit-proof-status" class="text-sm mt-2">
+        لم يتم رفع الإيصال بعد.
+    </p>
+</div>
+        
         <!-- زر تأكيد الطلب -->
-        <button
-            type="submit"
-            id="confirm-order-btn"
-            disabled
-            class="w-full amber-gradient text-black font-extrabold py-3.5 rounded-xl shadow-lg transition text-sm opacity-50 cursor-not-allowed"
-        >
-            تأكيد الطلب
-            <i class="fas fa-check mr-2"></i>
-        </button>
+      <button
+    type="button"
+    id="deposit-confirm-btn"
+    onclick="submitDepositOrder()"
+    disabled
+    class="w-full mt-4 bg-gray-500 text-white font-extrabold py-3 rounded-xl opacity-50 cursor-not-allowed"
+>
+    تأكيد الطلب — Deposit
+</button>
 
     </form>
         </div><!-- /checkout-modal-content -->
@@ -2778,9 +2808,7 @@ async function saveSunbrellaRate() {
 
     // لا نرسل sunbrellaRate إلى /api/store
     // ولا نغيّر رسوم المنتجات المحفوظة في قاعدة البيانات.
-}
-
-        
+}        
      
 function switchView(viewName) {
 
@@ -5905,11 +5933,70 @@ window.formatMoney = function formatMoney(amount) {
 
 window.updateDepositAmount = updateDepositAmount;
 
+        window.depositPaymentProofUrl = '';
 
+async function uploadDepositProof(input) {
+    const file = input.files?.[0];
+    const button = document.getElementById('deposit-confirm-btn');
+    const status = document.getElementById('deposit-proof-status');
 
+    window.depositPaymentProofUrl = '';
 
+    button.disabled = true;
+    button.classList.add('opacity-50');
 
-        
+    if (!file) {
+        status.textContent = 'من فضلك اختر صورة الإيصال.';
+        return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+        status.textContent = 'الملف يجب أن يكون صورة.';
+        input.value = '';
+        return;
+    }
+
+    status.textContent = 'جاري رفع صورة الإيصال...';
+
+    try {
+        const fileData = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+
+        const response = await fetch('/api/upload-image', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                fileName: file.name,
+                fileType: file.type,
+                fileData,
+                folder: 'payment-proofs'
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success || !result.image_url) {
+            throw new Error(result.error || 'فشل رفع الإيصال');
+        }
+
+        window.depositPaymentProofUrl = result.image_url;
+
+        status.textContent = 'تم رفع الإيصال بنجاح. يمكنك تأكيد الطلب الآن.';
+
+        button.disabled = false;
+        button.classList.remove('opacity-50');
+
+    } catch (error) {
+        status.textContent = 'فشل رفع الإيصال. حاول مرة أخرى.';
+        console.error('Deposit proof upload:', error);
+    }
+}
 
 async function submitDepositOrder() {
     try {
@@ -6023,6 +6110,11 @@ async function submitDepositOrder() {
                 ? configuredPercent
                 : 30;
 
+        if (!window.depositPaymentProofUrl) {
+    alert('يجب رفع صورة إيصال التحويل بنجاح أولاً.');
+    return;
+}
+        
         // السعر المرسل هنا ليس المرجع النهائي؛ الخادم يعيد الحساب.
         const newOrder = {
             id: 'ORD-' + Date.now() + '-' +
@@ -6051,8 +6143,8 @@ async function submitDepositOrder() {
             shippingMethod: selectedShip.name || '',
             paymentMethod: 'Deposit',
             depositPercent,
-            paymentStatus: 'Pending',
-            paymentProofUrl: '',
+           paymentStatus: 'Pending',
+paymentProofUrl: window.depositPaymentProofUrl,
             status: 'New'
         };
 
