@@ -9101,183 +9101,79 @@ window.openAdminOrderDetails = async function (orderId) {
                 ? String(proofUrl)
                 : '';
 
-        const proofHtml = validProofUrl
-            ? `
-                <div class="mt-4">
-                    <h3 class="font-bold text-white mb-3">
-                        إيصال الدفع المرفوع
-                    </h3>
+       
+const rejectionReason =
+    order.payment_rejection_reason ||
+    order.paymentRejectionReason ||
+    '';
 
-                    <a href="${escapeHtml(validProofUrl)}"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="inline-block text-brand-amber underline mb-3">
-                        فتح الإيصال بحجم كامل
-                    </a>
+const isAlreadyRejected = Boolean(rejectionReason);
 
-                    <img
-                        src="${escapeHtml(validProofUrl)}"
-                        alt="إيصال الدفع"
-                        class="max-w-full max-h-[500px] mx-auto rounded-xl border border-neutral-700 object-contain"
-                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-                    >
+const canRejectProof =
+    validProofUrl &&
+    !isAlreadyRejected &&
+    orderStatus !== 'Cancelled' &&
+    !['Failed', 'Paid', 'Refunded'].includes(
+        String(paymentStatus)
+    );
 
-                    <p class="hidden text-yellow-400 text-sm mt-2">
-                        تعذر عرض الصورة هنا. استخدم رابط فتح الإيصال.
-                    </p>
-                </div>
-            `
-            : `
-                <div class="mt-4 p-4 rounded-xl bg-neutral-800 text-gray-400">
-                    لا يوجد إيصال دفع متاح لهذا الطلب.
-                </div>
-            `;
+const proofHtml = validProofUrl
+    ? `
+        <div class="mt-4">
+            <h3 class="font-bold text-white mb-3">
+                إيصال الدفع المرفوع
+            </h3>
 
-        const orderNumber =
-            order.order_number ||
-            order.orderNumber ||
-            order.id ||
-            orderId;
+            <a href="${escapeHtml(validProofUrl)}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="inline-block text-brand-amber underline mb-3">
+                فتح الإيصال بحجم كامل
+            </a>
 
-        const orderDate =
-            order.created_at ||
-            order.date ||
-            '';
+            <img
+                src="${escapeHtml(validProofUrl)}"
+                alt="إيصال الدفع"
+                class="max-w-full max-h-[500px] mx-auto rounded-xl border border-neutral-700 object-contain"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+            >
 
-        content.innerHTML = `
-            <div class="space-y-5">
+            <p class="hidden text-yellow-400 text-sm mt-2">
+                تعذر عرض الصورة هنا. استخدم رابط فتح الإيصال.
+            </p>
 
-                <div class="bg-neutral-800 rounded-xl p-4">
-                    <div class="text-gray-400 text-sm">
-                        رقم الطلب
-                    </div>
-                    <div class="text-xl font-bold text-brand-amber">
-                        ${escapeHtml(orderNumber)}
-                    </div>
-                    ${
-                        orderDate
-                            ? `<div class="text-gray-400 text-sm mt-2">
-                                التاريخ: ${escapeHtml(orderDate)}
-                            </div>`
-                            : ''
-                    }
-                </div>
-
-                <div class="bg-neutral-800 rounded-xl p-4">
-                    <h3 class="font-bold text-white mb-3">
-                        بيانات العميل
-                    </h3>
-
-                    <p class="text-gray-300">
-                        الاسم: ${escapeHtml(customerName)}
-                    </p>
-                    <p class="text-gray-300 mt-2">
-                        الهاتف: ${escapeHtml(customerPhone)}
-                    </p>
-                    <p class="text-gray-300 mt-2">
-                        المحافظة: ${escapeHtml(customerGov)}
-                    </p>
-                    <p class="text-gray-300 mt-2">
-                        المدينة: ${escapeHtml(customerCity)}
-                    </p>
-                    <p class="text-gray-300 mt-2">
-                        العنوان: ${escapeHtml(customerAddress)}
-                    </p>
-                </div>
-
-                <div class="bg-neutral-800 rounded-xl p-4">
-                    <h3 class="font-bold text-white mb-2">
-                        المنتجات
-                    </h3>
-                    ${itemsHtml}
-                </div>
-
-                <div class="bg-neutral-800 rounded-xl p-4 space-y-3">
-                    <h3 class="font-bold text-white">
-                        الحسابات المالية
-                    </h3>
-
-                    <div class="flex justify-between gap-3">
-                        <span class="text-gray-400">قيمة المنتجات</span>
-                        <strong>${money(subtotal)}</strong>
-                    </div>
-
-                    ${
-                        sunBadgeFee > 0
-                            ? `<div class="flex justify-between gap-3">
-                                <span class="text-gray-400">رسوم صن بيدج</span>
-                                <strong>${money(sunBadgeFee)}</strong>
-                            </div>`
-                            : ''
-                    }
-
-                    <div class="flex justify-between gap-3">
-                        <span class="text-gray-400">الشحن</span>
-                        <strong>${money(shippingCost)}</strong>
-                    </div>
-
-                    <div class="border-t border-neutral-700 pt-3 flex justify-between gap-3 text-brand-amber text-lg">
-                        <strong>الإجمالي</strong>
-                        <strong>${money(total)}</strong>
-                    </div>
-
-                    <div class="flex justify-between gap-3">
-                        <span class="text-gray-400">طريقة الدفع</span>
-                        <strong>${escapeHtml(paymentMethod)}</strong>
-                    </div>
-
-                    ${
-                        String(paymentMethod).toLowerCase() === 'deposit'
-                            ? `
-                                <div class="flex justify-between gap-3">
-                                    <span class="text-gray-400">العربون (${depositPercent}%)</span>
-                                    <strong class="text-green-400">${money(depositAmount)}</strong>
-                                </div>
-
-                                <div class="flex justify-between gap-3">
-                                    <span class="text-gray-400">المتبقي</span>
-                                    <strong class="text-red-400">${money(remainingAmount)}</strong>
-                                </div>
-                            `
-                            : ''
-                    }
-                </div>
-
-                <div class="bg-neutral-800 rounded-xl p-4 space-y-2">
-                    <h3 class="font-bold text-white">
-                        حالة الطلب والدفع
-                    </h3>
-
-                    <p class="text-gray-300">
-                        حالة الطلب: ${escapeHtml(orderStatus)}
-                    </p>
-
-                    <p class="text-gray-300">
-                        حالة الدفع: ${escapeHtml(paymentStatus)}
-                    </p>
-                </div>
-
-                <div class="bg-neutral-800 rounded-xl p-4">
-                    ${proofHtml}
-                    <p class="text-yellow-400 text-xs mt-3">
-                        تنبيه: وجود صورة الإيصال لا يعني تأكيد التحويل.
-                        راجع الإيصال يدويًا قبل تغيير حالة الدفع.
-                    </p>
-                </div>
-
-            </div>
-        `;
-
-    } catch (error) {
-        console.error('ADMIN ORDER DETAILS ERROR:', error);
-
-        content.innerHTML = `
-            <div class="text-center text-red-400 p-6">
-                ${escapeHtml(error.message || 'تعذر تحميل تفاصيل الطلب.')}
-            </div>
-        `;
-    }
-};
+            ${
+                isAlreadyRejected
+                    ? `
+                        <div class="mt-4 p-3 rounded-xl bg-red-900/30 border border-red-700">
+                            <p class="text-red-400 font-bold">
+                                تم رفض إيصال الدفع
+                            </p>
+                            <p class="text-gray-300 mt-2">
+                                سبب الرفض: ${escapeHtml(rejectionReason)}
+                            </p>
+                        </div>
+                    `
+                    : canRejectProof
+                        ? `
+                            <button
+                                type="button"
+                                data-order-id="${escapeHtml(String(order.id || orderId))}"
+                                onclick="rejectPaymentProof(this.dataset.orderId)"
+                                class="mt-4 w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl">
+                                <i class="fas fa-times-circle ml-2"></i>
+                                رفض إيصال الدفع
+                            </button>
+                        `
+                        : ''
+            }
+        </div>
+    `
+    : `
+        <div class="mt-4 p-4 rounded-xl bg-neutral-800 text-gray-400">
+            لا يوجد إيصال دفع متاح لهذا الطلب.
+        </div>
+    `;
 
         
 /* ==========================================
@@ -9706,6 +9602,94 @@ async function updatePaymentStatus(orderId, newPaymentStatus) {
 
 window.updatePaymentStatus =
     updatePaymentStatus;
+
+
+async function rejectPaymentProof(orderId) {
+    const order = (appState.orders || []).find(item =>
+        String(item.id || item.order_number || item.orderNumber) ===
+        String(orderId)
+    );
+
+    if (!order) {
+        alert('لم يتم العثور على الطلب.');
+        return;
+    }
+
+    const reason = prompt(
+        'اكتب سبب رفض إيصال الدفع (من 3 إلى 500 حرف):'
+    );
+
+    if (reason === null) return;
+
+    const rejectionReason = reason.trim();
+
+    if (
+        rejectionReason.length < 3 ||
+        rejectionReason.length > 500
+    ) {
+        alert('سبب الرفض يجب أن يكون من 3 إلى 500 حرف.');
+        return;
+    }
+
+    if (!confirm(
+        'هل أنت متأكد من رفض إيصال الدفع وإلغاء الطلب؟'
+    )) {
+        return;
+    }
+
+    const adminToken =
+        sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN') || '';
+
+    if (!adminToken) {
+        alert('انتهت جلسة الإدارة. سجل الدخول مرة أخرى.');
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `/api/orders?id=${encodeURIComponent(orderId)}`,
+            {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${adminToken}`,
+                    'x-admin-token': adminToken
+                },
+                body: JSON.stringify({
+                    rejectPaymentProof: true,
+                    paymentRejectionReason: rejectionReason
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(
+                data?.error || 'فشل رفض إيصال الدفع.'
+            );
+        }
+
+       const updatedOrder = data.order;
+
+appState.orders = (appState.orders || []).map(item =>
+    String(item.id) === String(updatedOrder.id)
+        ? { ...item, ...updatedOrder }
+        : item
+);
+
+try {
+    saveState();
+    renderAdminOrders();
+} catch (uiError) {
+    console.error('REFRESH ORDERS UI ERROR:', uiError);
+}
+
+alert('تم رفض الإيصال وإلغاء الطلب بنجاح.');
+
+if (typeof window.closeAdminOrderDetails === 'function') {
+    window.closeAdminOrderDetails();
+}
         
 async function deleteAdminOrder(orderId) {
 
