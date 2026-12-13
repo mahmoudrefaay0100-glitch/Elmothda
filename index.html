@@ -18098,146 +18098,7 @@ async function printAccountingInvoice(invoiceId, type) {
                 <\\/script>
 
             
-<script>
-(function () {
-    const API = '/api/visitors';
-    const SESSION_KEY = 'elmothda_push_session';
 
-    function getSessionId() {
-        try {
-            let id = sessionStorage.getItem(SESSION_KEY);
-            if (!id) {
-                id = (crypto.randomUUID
-                    ? crypto.randomUUID()
-                    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-                        const r = Math.random() * 16 | 0;
-                        return (c === 'x' ? r : (r & 3 | 8)).toString(16);
-                    }));
-                sessionStorage.setItem(SESSION_KEY, id);
-            }
-            return id;
-        } catch (_) {
-            return '';
-        }
-    }
-
-    function sendPublicEvent(eventType, item) {
-        const sessionId = getSessionId();
-        if (!sessionId) return;
-        const payload = {
-            action: 'event',
-            eventType,
-            sessionId
-        };
-        if (eventType === 'cart' && item) {
-            payload.productId = String(item.productId || item.product_id || '');
-            payload.productTitle = String(item.productTitle || item.title || 'منتج').slice(0, 70);
-        }
-        fetch(API, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            keepalive: true
-        }).catch(() => {});
-    }
-
-    window.notifyStoreCartEvent = function (item) {
-        sendPublicEvent('cart', item);
-    };
-
-    function decodeVapidKey(base64String) {
-        const padding = '='.repeat((4 - base64String.length % 4) % 4);
-        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-        const raw = atob(base64);
-        const output = new Uint8Array(raw.length);
-        for (let i = 0; i < raw.length; ++i) output[i] = raw.charCodeAt(i);
-        return output;
-    }
-
-    window.enableAdminPushNotifications = async function () {
-        const button = document.getElementById('enable-admin-push-button');
-        const status = document.getElementById('admin-push-status');
-        const token = sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN');
-
-        if (!token) {
-            if (status) status.textContent = 'سجّل الدخول إلى لوحة الإدارة أولًا.';
-            return;
-        }
-        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-            if (status) status.textContent = 'هذا المتصفح لا يدعم إشعارات الويب.';
-            return;
-        }
-
-        if (button) button.disabled = true;
-        if (status) status.textContent = 'جارٍ تفعيل الإشعارات...';
-
-        try {
-            const configResponse = await fetch(API + '?action=push-config', { cache: 'no-store' });
-            const config = await configResponse.json();
-            if (!configResponse.ok || !config.publicKey) {
-                throw new Error('مفتاح الإشعارات العام غير مضبوط في إعدادات الاستضافة بعد.');
-            }
-
-            const permission = await Notification.requestPermission();
-            if (permission !== 'granted') {
-                throw new Error('لم يتم السماح بإشعارات المتصفح.');
-            }
-
-            const registration = await navigator.serviceWorker.register('/sw.js');
-            await navigator.serviceWorker.ready;
-
-            let subscription = await registration.pushManager.getSubscription();
-            if (!subscription) {
-                subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: decodeVapidKey(config.publicKey)
-                });
-            }
-
-            const saveResponse = await fetch(API + '?action=subscribe', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer ' + token
-                },
-                body: JSON.stringify({
-                    subscription: subscription.toJSON(),
-                    deviceLabel: navigator.userAgent.slice(0, 95)
-                })
-            });
-            const saved = await saveResponse.json();
-            if (!saveResponse.ok || !saved.success) {
-                throw new Error(saved.error || 'تعذر حفظ اشتراك هذا الجهاز.');
-            }
-
-            if (status) status.textContent = 'تم تفعيل هذا الجهاز بنجاح. ستصلك إشعارات المتجر عليه.';
-        } catch (error) {
-            if (status) status.textContent = error.message || 'حدث خطأ أثناء تفعيل الإشعارات.';
-        } finally {
-            if (button) button.disabled = false;
-        }
-    };
-
-    async function registerStoreWorker() {
-        if (!('serviceWorker' in navigator)) return;
-        try {
-            await navigator.serviceWorker.register('/sw.js');
-            if (!sessionStorage.getItem('elmothda_visit_event_sent')) {
-                sessionStorage.setItem('elmothda_visit_event_sent', '1');
-                sendPublicEvent('visit');
-            }
-        } catch (error) {
-            console.warn('Service worker registration failed:', error);
-        }
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', registerStoreWorker, { once: true });
-    } else {
-        registerStoreWorker();
-    }
-})();
-<\/script>
 
 </body>
 
@@ -19731,5 +19592,147 @@ function printAccountingExpenses() {
 })();
 </script>
                     
+
+<script>
+(function () {
+    const API = '/api/visitors';
+    const SESSION_KEY = 'elmothda_push_session';
+
+    function getSessionId() {
+        try {
+            let id = sessionStorage.getItem(SESSION_KEY);
+            if (!id) {
+                id = (crypto.randomUUID
+                    ? crypto.randomUUID()
+                    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                        const r = Math.random() * 16 | 0;
+                        return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+                    }));
+                sessionStorage.setItem(SESSION_KEY, id);
+            }
+            return id;
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function sendPublicEvent(eventType, item) {
+        const sessionId = getSessionId();
+        if (!sessionId) return;
+        const payload = {
+            action: 'event',
+            eventType,
+            sessionId
+        };
+        if (eventType === 'cart' && item) {
+            payload.productId = String(item.productId || item.product_id || '');
+            payload.productTitle = String(item.productTitle || item.title || 'منتج').slice(0, 70);
+        }
+        fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            keepalive: true
+        }).catch(() => {});
+    }
+
+    window.notifyStoreCartEvent = function (item) {
+        sendPublicEvent('cart', item);
+    };
+
+    function decodeVapidKey(base64String) {
+        const padding = '='.repeat((4 - base64String.length % 4) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const raw = atob(base64);
+        const output = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; ++i) output[i] = raw.charCodeAt(i);
+        return output;
+    }
+
+    window.enableAdminPushNotifications = async function () {
+        const button = document.getElementById('enable-admin-push-button');
+        const status = document.getElementById('admin-push-status');
+        const token = sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN');
+
+        if (!token) {
+            if (status) status.textContent = 'سجّل الدخول إلى لوحة الإدارة أولًا.';
+            return;
+        }
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+            if (status) status.textContent = 'هذا المتصفح لا يدعم إشعارات الويب.';
+            return;
+        }
+
+        if (button) button.disabled = true;
+        if (status) status.textContent = 'جارٍ تفعيل الإشعارات...';
+
+        try {
+            const configResponse = await fetch(API + '?action=push-config', { cache: 'no-store' });
+            const config = await configResponse.json();
+            if (!configResponse.ok || !config.publicKey) {
+                throw new Error('مفتاح الإشعارات العام غير مضبوط في إعدادات الاستضافة بعد.');
+            }
+
+            const permission = await Notification.requestPermission();
+            if (permission !== 'granted') {
+                throw new Error('لم يتم السماح بإشعارات المتصفح.');
+            }
+
+            const registration = await navigator.serviceWorker.register('/sw.js');
+            await navigator.serviceWorker.ready;
+
+            let subscription = await registration.pushManager.getSubscription();
+            if (!subscription) {
+                subscription = await registration.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: decodeVapidKey(config.publicKey)
+                });
+            }
+
+            const saveResponse = await fetch(API + '?action=subscribe', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + token
+                },
+                body: JSON.stringify({
+                    subscription: subscription.toJSON(),
+                    deviceLabel: navigator.userAgent.slice(0, 95)
+                })
+            });
+            const saved = await saveResponse.json();
+            if (!saveResponse.ok || !saved.success) {
+                throw new Error(saved.error || 'تعذر حفظ اشتراك هذا الجهاز.');
+            }
+
+            if (status) status.textContent = 'تم تفعيل هذا الجهاز بنجاح. ستصلك إشعارات المتجر عليه.';
+        } catch (error) {
+            if (status) status.textContent = error.message || 'حدث خطأ أثناء تفعيل الإشعارات.';
+        } finally {
+            if (button) button.disabled = false;
+        }
+    };
+
+    async function registerStoreWorker() {
+        if (!('serviceWorker' in navigator)) return;
+        try {
+            await navigator.serviceWorker.register('/sw.js');
+            if (!sessionStorage.getItem('elmothda_visit_event_sent')) {
+                sessionStorage.setItem('elmothda_visit_event_sent', '1');
+                sendPublicEvent('visit');
+            }
+        } catch (error) {
+            console.warn('Service worker registration failed:', error);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', registerStoreWorker, { once: true });
+    } else {
+        registerStoreWorker();
+    }
+})();
+</script>
+
 </body>
 </html>
