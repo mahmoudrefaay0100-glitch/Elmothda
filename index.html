@@ -19497,6 +19497,17 @@ function printAccountingExpenses() {
     </div>
 </div>
 
+                    <script>
+(function () {
+    const modal = document.getElementById(
+        'admin-order-details-modal'
+    );
+
+    if (modal && modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+    }
+})();
+</script>
                     
 </body>
 </html>
