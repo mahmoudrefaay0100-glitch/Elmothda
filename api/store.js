@@ -2,6 +2,8 @@
 module.exports = async function handler(req, res) {
     const startedAt = Date.now();
     const isGet = req.method === 'GET';
+    const isReviewsRequest =
+        String(req.query?.resource || '') === 'reviews';
 
     // =====================================================
     // HEADERS
@@ -14,9 +16,14 @@ module.exports = async function handler(req, res) {
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Allow', 'GET, PUT');
 
-    if (req.method !== 'GET' && req.method !== 'PUT') {
+    const allowedMethods = isReviewsRequest
+        ? ['GET', 'POST', 'PATCH', 'DELETE']
+        : ['GET', 'PUT'];
+
+    res.setHeader('Allow', allowedMethods.join(', '));
+
+    if (!allowedMethods.includes(req.method)) {
         return res.status(405).json({
             success: false,
             error: 'Method not allowed'
@@ -536,6 +543,300 @@ module.exports = async function handler(req, res) {
         }
 
         // =====================================================
+        // CUSTOMER REVIEWS
+        // =====================================================
+
+        if (isReviewsRequest) {
+
+            // -----------------------------------------------
+            // PUBLIC: GET APPROVED REVIEWS
+            // -----------------------------------------------
+
+            if (
+                req.method === 'GET' &&
+                req.query?.admin !== '1'
+            ) {
+                const reviews = await supabaseRequest(
+                    'customer_reviews',
+                    'GET',
+                    'select=id,customer_name,rating,review_text,image_url,is_verified,is_approved,is_visible,created_at&is_approved=eq.true&is_visible=eq.true&order=created_at.desc'
+                );
+
+                const list = Array.isArray(reviews)
+                    ? reviews
+                    : [];
+
+                const average = list.length
+                    ? list.reduce(
+                        (sum, review) =>
+                            sum + Number(review.rating),
+                        0
+                    ) / list.length
+                    : 0;
+
+                return res.status(200).json({
+                    success: true,
+                    reviews: list,
+                    count: list.length,
+                    average: Number(average.toFixed(1))
+                });
+            }
+
+            // -----------------------------------------------
+            // PUBLIC: SUBMIT REVIEW
+            // -----------------------------------------------
+
+            if (req.method === 'POST') {
+                const body = getRequestBody();
+
+                if (!body) {
+                    return sendError(
+                        400,
+                        'بيانات التقييم غير صحيحة'
+                    );
+                }
+
+                const customerName = String(
+                    body.customer_name || ''
+                ).trim();
+
+                const phone = String(
+                    body.phone || ''
+                ).trim();
+
+                const reviewText = String(
+                    body.review_text || ''
+                ).trim();
+
+                const rating = Number(body.rating);
+
+                const imageUrl = body.image_url
+                    ? String(body.image_url).trim()
+                    : null;
+
+                if (
+                    customerName.length < 2 ||
+                    customerName.length > 80
+                ) {
+                    return sendError(
+                        400,
+                        'الاسم يجب أن يكون بين حرفين و80 حرفًا'
+                    );
+                }
+
+                if (
+                    !Number.isInteger(rating) ||
+                    rating < 1 ||
+                    rating > 5
+                ) {
+                    return sendError(
+                        400,
+                        'اختار تقييمًا من نجمة إلى خمس نجوم'
+                    );
+                }
+
+                if (
+                    reviewText.length < 5 ||
+                    reviewText.length > 1000
+                ) {
+                    return sendError(
+                        400,
+                        'الرأي يجب أن يكون من 5 إلى 1000 حرف'
+                    );
+                }
+
+                if (phone.length > 30) {
+                    return sendError(
+                        400,
+                        'رقم الهاتف غير صحيح'
+                    );
+                }
+
+                if (imageUrl) {
+                    let parsedImage;
+
+                    try {
+                        parsedImage = new URL(imageUrl);
+                    } catch (error) {
+                        return sendError(
+                            400,
+                            'رابط الصورة غير صحيح'
+                        );
+                    }
+
+                    if (
+                        parsedImage.protocol !== 'https:' ||
+                        parsedImage.host !==
+                            new URL(SUPABASE_URL).host ||
+                        !parsedImage.pathname.startsWith(
+                            '/storage/v1/object/public/product-images/reviews/'
+                        )
+                    ) {
+                        return sendError(
+                            400,
+                            'رابط صورة التقييم غير مسموح'
+                        );
+                    }
+                }
+
+                const saved = await supabaseRequest(
+                    'customer_reviews',
+                    'POST',
+                    '',
+                    {
+                        customer_name: customerName,
+                        phone: phone || null,
+                        rating,
+                        review_text: reviewText,
+                        image_url: imageUrl,
+
+                        // حالات المراجعة لا يحددها العميل
+                        is_verified: false,
+                        is_approved: false,
+                        is_visible: false
+                    }
+                );
+
+                return res.status(201).json({
+                    success: true,
+                    message:
+                        'تم استلام تقييمك وسيظهر بعد المراجعة',
+                    review: Array.isArray(saved)
+                        ? saved[0]
+                        : saved
+                });
+            }
+
+            // -----------------------------------------------
+            // ADMIN AUTHENTICATION
+            // -----------------------------------------------
+
+            const auth = await verifyAdmin();
+
+            if (!auth.valid) {
+                return sendError(
+                    auth.status,
+                    auth.error
+                );
+            }
+
+            // -----------------------------------------------
+            // ADMIN: GET ALL REVIEWS
+            // -----------------------------------------------
+
+            if (
+                req.method === 'GET' &&
+                req.query?.admin === '1'
+            ) {
+                const reviews = await supabaseRequest(
+                    'customer_reviews',
+                    'GET',
+                    'select=*&order=created_at.desc'
+                );
+
+                return res.status(200).json({
+                    success: true,
+                    reviews: Array.isArray(reviews)
+                        ? reviews
+                        : []
+                });
+            }
+
+            // -----------------------------------------------
+            // ADMIN: APPROVE / HIDE / VERIFY
+            // -----------------------------------------------
+
+            if (req.method === 'PATCH') {
+                const body = getRequestBody();
+
+                const id = Number(body?.id);
+                const action = String(
+                    body?.action || ''
+                );
+
+                if (
+                    !Number.isInteger(id) ||
+                    id < 1
+                ) {
+                    return sendError(
+                        400,
+                        'رقم التقييم غير صحيح'
+                    );
+                }
+
+                let update = null;
+
+                if (action === 'approve') {
+                    update = {
+                        is_approved: true,
+                        is_visible: true
+                    };
+                } else if (action === 'hide') {
+                    update = {
+                        is_visible: false
+                    };
+                } else if (action === 'verify') {
+                    update = {
+                        is_verified: true
+                    };
+                } else {
+                    return sendError(
+                        400,
+                        'الإجراء غير معروف'
+                    );
+                }
+
+                const updated = await supabaseRequest(
+                    'customer_reviews',
+                    'PATCH',
+                    `id=eq.${id}`,
+                    update
+                );
+
+                return res.status(200).json({
+                    success: true,
+                    review: Array.isArray(updated)
+                        ? updated[0]
+                        : updated
+                });
+            }
+
+            // -----------------------------------------------
+            // ADMIN: DELETE REVIEW
+            // -----------------------------------------------
+
+            if (req.method === 'DELETE') {
+                const id = Number(req.query?.id);
+
+                if (
+                    !Number.isInteger(id) ||
+                    id < 1
+                ) {
+                    return sendError(
+                        400,
+                        'رقم التقييم غير صحيح'
+                    );
+                }
+
+                await supabaseRequest(
+                    'customer_reviews',
+                    'DELETE',
+                    `id=eq.${id}`
+                );
+
+                return res.status(200).json({
+                    success: true,
+                    message: 'تم حذف التقييم'
+                });
+            }
+
+            return sendError(
+                405,
+                'طريقة الطلب غير مدعومة للتقييمات'
+            );
+        }
+
+        // =====================================================
         // GET: LOAD STORE DATA
         // =====================================================
 
@@ -651,7 +952,6 @@ module.exports = async function handler(req, res) {
 
             // =================================================
             // REQUIRED TABLES
-            // Only failures in core tables block store loading.
             // =================================================
 
             const failedRequired = results.filter(
@@ -662,8 +962,6 @@ module.exports = async function handler(req, res) {
 
             // =================================================
             // OPTIONAL TABLES
-            // A failed optional table must not block products.
-            // No database data is changed or deleted here.
             // =================================================
 
             const failedOptional = results.filter(
@@ -731,9 +1029,6 @@ module.exports = async function handler(req, res) {
                 });
             }
 
-            // Successful results are kept unchanged.
-            // Failed optional tables use an empty array for
-            // this response only. Supabase data is untouched.
             const storeData = {};
 
             results.forEach(function(result) {
@@ -831,7 +1126,6 @@ module.exports = async function handler(req, res) {
                 wickerColors,
                 woodColors,
 
-                // Frontend can inspect these flags if needed.
                 partialLoad: failedOptional.length > 0,
                 unavailableTables: failedOptional.map(
                     result => result.table
