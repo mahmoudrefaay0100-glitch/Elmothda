@@ -1937,46 +1937,131 @@ if (isDepositOrder) {
                 status: order.status || 'New'
             };
 
-            const {
-                response: insertResponse,
-                data: insertedData
-            } = await getSupabaseJson(
-                `${SUPABASE_URL}/rest/v1/orders`,
-                {
-                    method: 'POST',
-                    headers: {
-                        Prefer: 'return=representation'
-                    },
-                    body: JSON.stringify(insertPayload)
-                }
+
+let paymentProofClaimed = false;
+
+if (isDepositOrder) {
+    const now = new Date().toISOString();
+
+    const claimUrl =
+        `${SUPABASE_URL}/rest/v1/payment_proof_sessions` +
+        `?id=eq.${encodeURIComponent(paymentProofSession.id)}` +
+        `&token_hash=eq.${paymentProofTokenHash}` +
+        '&used_at=is.null' +
+        `&expires_at=gt.${encodeURIComponent(now)}` +
+        `&storage_path=eq.${encodeURIComponent(paymentProofPath)}`;
+
+    const claimResult = await getSupabaseJson(claimUrl, {
+        method: 'PATCH',
+        headers: {
+            Prefer: 'return=representation'
+        },
+        body: JSON.stringify({
+            used_at: now
+        })
+    });
+
+    if (
+        !claimResult.response.ok ||
+        !Array.isArray(claimResult.data) ||
+        claimResult.data.length !== 1
+    ) {
+        return res.status(409).json({
+            success: false,
+            error: 'تم استخدام جلسة الإيصال أو انتهت صلاحيتها. ارفع الإيصال مرة أخرى.'
+        });
+    }
+
+    paymentProofClaimed = true;
+}
+
+const {
+    response: insertResponse,
+    data: insertedData
+} = await getSupabaseJson(
+    `${SUPABASE_URL}/rest/v1/orders`,
+    {
+        method: 'POST',
+        headers: {
+            Prefer: 'return=representation'
+        },
+        body: JSON.stringify(insertPayload)
+    }
+);
+
+if (!insertResponse.ok) {
+    if (paymentProofClaimed) {
+        const rollbackResult = await getSupabaseJson(
+            `${SUPABASE_URL}/rest/v1/payment_proof_sessions` +
+            `?id=eq.${encodeURIComponent(paymentProofSession.id)}` +
+            `&token_hash=eq.${paymentProofTokenHash}` +
+            '&used_at=not.is.null',
+            {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    used_at: null
+                })
+            }
+        );
+
+        if (!rollbackResult.response.ok) {
+            console.error(
+                'PAYMENT PROOF SESSION ROLLBACK ERROR:',
+                rollbackResult.data || rollbackResult.text
             );
+        }
+    }
 
-            if (!insertResponse.ok) {
-                console.error(
-                    'SUPABASE CREATE ORDER ERROR:',
-                    insertedData
-                );
+    console.error(
+        'SUPABASE CREATE ORDER ERROR:',
+        insertedData
+    );
 
-                return res.status(insertResponse.status).json({
-                    success: false,
-                    error:
-                        insertedData?.message ||
-                        insertedData?.error ||
-                        'فشل حفظ الطلب.'
-                });
+    return res.status(insertResponse.status).json({
+        success: false,
+        error:
+            insertedData?.message ||
+            insertedData?.error ||
+            'فشل حفظ الطلب.'
+    });
+}
+
+const savedOrder = Array.isArray(insertedData)
+    ? insertedData[0]
+    : insertedData;
+
+if (!savedOrder?.id) {
+    return res.status(500).json({
+        success: false,
+        error:
+            'لم تصل بيانات الطلب المحفوظ من قاعدة البيانات.'
+    });
+}
+
+if (isDepositOrder) {
+    const linkResult = await getSupabaseJson(
+        `${SUPABASE_URL}/rest/v1/payment_proof_sessions` +
+        `?id=eq.${encodeURIComponent(paymentProofSession.id)}` +
+        `&token_hash=eq.${paymentProofTokenHash}`,
+        {
+            method: 'PATCH',
+            body: JSON.stringify({
+                order_id: String(savedOrder.id)
+            })
+        }
+    );
+
+    if (!linkResult.response.ok) {
+        console.error(
+            'PAYMENT PROOF ORDER LINK ERROR:',
+            linkResult.data || linkResult.text,
+            {
+                sessionId: paymentProofSession.id,
+                orderId: savedOrder.id
             }
-
-            const savedOrder = Array.isArray(insertedData)
-                ? insertedData[0]
-                : insertedData;
-
-            if (!savedOrder?.id) {
-                return res.status(500).json({
-                    success: false,
-                    error:
-                        'لم تصل بيانات الطلب المحفوظ من قاعدة البيانات.'
-                });
-            }
+        );
+    }
+}
 
             const finalOrder = normalizeOrder({
                 ...savedOrder,
