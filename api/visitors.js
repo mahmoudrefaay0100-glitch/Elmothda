@@ -90,6 +90,18 @@ export default async function handler(req, res) {
         }
 
         if (req.method === 'POST' && action === 'event') {
+            const origin = String(req.headers?.origin || '');
+            const allowedOrigins = new Set([
+                'https://elmothdafurniture.com',
+                'https://www.elmothdafurniture.com'
+            ]);
+            if (!allowedOrigins.has(origin)) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'مصدر الطلب غير مسموح.'
+                });
+            }
+
             const type = String(req.body?.eventType || '');
             if (!['visit', 'cart'].includes(type)) {
                 return res.status(400).json({ success: false, error: 'نوع الحدث غير مدعوم.' });
