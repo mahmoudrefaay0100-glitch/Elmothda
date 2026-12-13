@@ -2386,6 +2386,39 @@
         </div>
     </div>
 
+<!-- قسم آراء العملاء -->
+<section id="customer-reviews" class="customer-reviews-section">
+    <div class="container">
+        <h2>⭐ آراء عملائنا</h2>
+        <p>يسعدنا معرفة رأيك في منتجات وخدمات المتحدة للرتان والأثاث</p>
+
+        <div id="reviews-list"></div>
+
+        <button type="button" onclick="openReviewForm()">
+            ⭐ أضف تقييمك
+        </button>
+
+        <div id="review-form-container" style="display:none;">
+            <input id="review-name" type="text" placeholder="اسمك">
+            <input id="review-phone" type="tel" placeholder="رقم الهاتف (اختياري)">
+
+            <select id="review-rating">
+                <option value="5">⭐⭐⭐⭐⭐ ممتاز</option>
+                <option value="4">⭐⭐⭐⭐ جيد جداً</option>
+                <option value="3">⭐⭐⭐ جيد</option>
+                <option value="2">⭐⭐ ضعيف</option>
+                <option value="1">⭐ سيئ</option>
+            </select>
+
+            <textarea id="review-text" placeholder="اكتب رأيك في تجربتك"></textarea>
+
+            <button type="button" onclick="submitCustomerReview()">
+                إرسال التقييم
+            </button>
+        </div>
+    </div>
+</section>
+                    
     <!-- FOOTER -->
     <footer class="bg-neutral-950 border-t border-neutral-900 text-gray-400 text-xs py-10 mt-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
@@ -18643,5 +18676,238 @@ function printAccountingExpenses() {
 })();
 </script>
 
+                    
+<script>
+/* =====================================
+   CUSTOMER REVIEWS - UNITED FURNITURE
+===================================== */
+
+(function () {
+    'use strict';
+
+    const API_URL = '/api/store?resource=reviews';
+
+    function escapeReviewHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
+    }
+
+    // فتح نموذج إضافة التقييم
+    window.openReviewForm = function () {
+        const form = document.getElementById('review-form-container');
+
+        if (!form) return;
+
+        form.style.display =
+            form.style.display === 'none' ? 'block' : 'none';
+
+        if (form.style.display === 'block') {
+            form.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+        }
+    };
+
+    // تحميل التقييمات المعتمدة
+    window.loadCustomerReviews = async function () {
+        const list = document.getElementById('reviews-list');
+        if (!list) return;
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'GET',
+                cache: 'no-store'
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'تعذر تحميل التقييمات');
+            }
+
+            const reviews = Array.isArray(result.reviews)
+                ? result.reviews
+                : [];
+
+            const average = Number(
+                result.average ?? result.averageRating ?? 0
+            );
+
+            if (!reviews.length) {
+                list.innerHTML = `
+                    <div class="text-center p-5 text-gray-400">
+                        <p class="text-3xl mb-2">⭐</p>
+                        <p>كن أول من يشاركنا رأيه في منتجاتنا!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = `
+                <div class="text-center mb-6">
+                    <div class="text-2xl font-bold text-yellow-400">
+                        ⭐ ${average.toFixed(1)} / 5
+                    </div>
+                    <p class="text-gray-400 text-sm">
+                        بناءً على ${Number(result.count ?? reviews.length)} تقييم
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${reviews.map(function (review) {
+                        const stars = '★'.repeat(
+                            Math.max(0, Math.min(5, Number(review.rating)))
+                        );
+
+                        const image = review.image_url
+                            ? `<img src="${escapeReviewHTML(review.image_url)}"
+                                    alt="صورة التقييم"
+                                    class="mt-3 max-h-48 rounded-xl object-cover"
+                                    loading="lazy">`
+                            : '';
+
+                        return `
+                            <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 text-right">
+                                <div class="flex justify-between items-center gap-2">
+                                    <strong class="text-white">
+                                        ${escapeReviewHTML(review.customer_name)}
+                                    </strong>
+                                    <span class="text-yellow-400">
+                                        ${stars}
+                                    </span>
+                                </div>
+
+                                <p class="text-gray-300 text-sm mt-3">
+                                    ${escapeReviewHTML(review.review_text)}
+                                </p>
+
+                                ${image}
+
+                                ${review.is_verified ? `
+                                    <span class="inline-block text-green-400 text-xs mt-3">
+                                        ✓ عميل موثّق
+                                    </span>
+                                ` : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+        } catch (error) {
+            console.error('Reviews loading error:', error);
+            list.innerHTML = `
+                <p class="text-center text-gray-400 p-4">
+                    تعذر تحميل التقييمات حاليًا.
+                </p>
+            `;
+        }
+    };
+
+    // إرسال تقييم جديد
+    window.submitCustomerReview = async function () {
+        const name = document.getElementById('review-name');
+        const phone = document.getElementById('review-phone');
+        const rating = document.getElementById('review-rating');
+        const reviewText = document.getElementById('review-text');
+
+        if (!name || !phone || !rating || !reviewText) return;
+
+        const customerName = name.value.trim();
+        const text = reviewText.value.trim();
+        const score = Number(rating.value);
+
+        if (customerName.length < 2) {
+            alert('من فضلك اكتب اسمك.');
+            name.focus();
+            return;
+        }
+
+        if (!Number.isInteger(score) || score < 1 || score > 5) {
+            alert('اختر تقييمًا من نجمة إلى خمس نجوم.');
+            return;
+        }
+
+        if (text.length < 5) {
+            alert('اكتب رأيك في تجربتك، خمسة أحرف على الأقل.');
+            reviewText.focus();
+            return;
+        }
+
+        const submitButton = document.querySelector(
+            '#review-form-container button[onclick="submitCustomerReview()"]'
+        );
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = 'جارٍ إرسال التقييم...';
+        }
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    customer_name: customerName,
+                    phone: phone.value.trim(),
+                    rating: score,
+                    review_text: text
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(
+                    result.message || 'لم نتمكن من إرسال التقييم.'
+                );
+            }
+
+            alert('شكرًا لك ❤️ تم إرسال تقييمك، وسيظهر بعد مراجعته واعتماده.');
+
+            name.value = '';
+            phone.value = '';
+            rating.value = '5';
+            reviewText.value = '';
+
+            document.getElementById(
+                'review-form-container'
+            ).style.display = 'none';
+
+        } catch (error) {
+            console.error('Review submission error:', error);
+            alert(error.message || 'حدث خطأ أثناء إرسال التقييم.');
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = 'إرسال التقييم';
+            }
+        }
+    };
+
+    // تحميل التقييمات عند فتح الصفحة
+    if (document.readyState === 'loading') {
+        document.addEventListener(
+            'DOMContentLoaded',
+            window.loadCustomerReviews
+        );
+    } else {
+        window.loadCustomerReviews();
+    }
+
+})();
+</script>
+
+                    
 </body>
 </html>
