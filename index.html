@@ -9694,6 +9694,19 @@ alert('تم رفض الإيصال وإلغاء الطلب بنجاح.');
 if (typeof window.closeAdminOrderDetails === 'function') {
     window.closeAdminOrderDetails();
 }
+       } catch (error) {
+
+        console.error(
+            'REJECT PAYMENT PROOF ERROR:',
+            error
+        );
+
+        alert(
+            error?.message ||
+            'حدث خطأ أثناء رفض إيصال الدفع.'
+        );
+    }
+}
         
 async function deleteAdminOrder(orderId) {
 
