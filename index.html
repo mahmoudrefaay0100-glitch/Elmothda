@@ -18183,37 +18183,36 @@ async function uploadAccountingDesignFile(file) {
 
     const base64Parts = dataUrl.split(',');
 
-    if (!base64Parts[1]) {
-        throw new Error('بيانات الصورة غير صالحة.');
-    }
+        if (!base64Parts[1]) {
+            throw new Error('بيانات الصورة غير صالحة.');
+        }
+    
+    
+  const uploadResponse = await fetch('/api/upload-image', {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+    },
+    body: JSON.stringify({
+        fileName: imageFile.name,
+        fileType: imageFile.type,
+        fileData,
+        folder: 'products'
+    })
+});
 
-    const response = await fetch('/api/upload-image', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            fileName: file.name,
-            fileType: file.type === 'image/jpg'
-                ? 'image/jpeg'
-                : file.type,
-            fileData: base64Parts[1],
-            folder: 'design-previews'
-        })
-    });
+const result = await uploadResponse.json().catch(function () {
+    return {};
+});
 
-    const result = await response.json().catch(function () {
-        return {};
-    });
-
-    if (!response.ok || result.success === false) {
-        throw new Error(
-            result.message ||
-            result.error ||
-            'فشل رفع صورة المعاينة.'
-        );
-    }
-
+if (!uploadResponse.ok || !result.success) {
+    throw new Error(
+        result.message ||
+        result.error ||
+        'فشل رفع صورة المعاينة.'
+    );
+}
     // يدعم أسماء الرابط في الاستجابات القديمة والجديدة.
     const imageUrl =
         (typeof result.image_url === 'string' && result.image_url.trim()) ||
