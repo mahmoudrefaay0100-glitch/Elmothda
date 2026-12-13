@@ -2287,123 +2287,85 @@
 
 </div>
 
+
+
 <!-- تفاصيل Deposit -->
 <div
     id="deposit-payment-details"
     class="hidden col-span-1 mt-4 bg-neutral-950 border border-neutral-800 rounded-xl p-4"
 >
-
     <p class="text-sm font-bold text-white mb-3">
-        🟠 Deposit
+        🟠 دفع العربون Deposit
     </p>
 
     <div class="bg-black border border-neutral-700 rounded-lg p-3 text-sm text-gray-300">
-
         <p>
             قيمة الطلب:
-            <span
-                id="deposit-total-amount"
-                class="text-white font-bold"
-            >
-                0 ج.م
-            </span>
+            <span id="deposit-total-amount" class="text-white font-bold">0 ج.م</span>
         </p>
 
         <p class="mt-2">
-            نسبة الـ Deposit:
-            <span
-                id="deposit-percent-value"
-                class="text-brand-amber font-bold"
-            >
-                30%
-            </span>
+            نسبة العربون:
+            <span id="deposit-percent-value" class="text-brand-amber font-bold">30%</span>
         </p>
 
         <p class="mt-2">
-            المطلوب كـ Deposit:
-            <span
-                id="deposit-amount"
-                class="text-brand-amber font-bold"
-            >
-                0 ج.م
-            </span>
+            المطلوب كعربون:
+            <span id="deposit-amount" class="text-brand-amber font-bold">0 ج.م</span>
         </p>
 
         <p class="mt-2">
-            المتبقي:
-            <span
-                id="deposit-remaining-amount"
-                class="text-white font-bold"
-            >
-                0 ج.م
-            </span>
+            المبلغ المتبقي:
+            <span id="deposit-remaining-amount" class="text-white font-bold">0 ج.م</span>
         </p>
-
     </div>
 
-    <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 mt-4">
+    <div class="bg-neutral-900 border border-amber-500 rounded-xl p-4 mt-4 text-white">
+        <h3 class="font-bold text-amber-400 mb-3">
+            بيانات تحويل العربون
+        </h3>
 
-        <p class="text-xs text-amber-300 leading-6">
-            اختر Deposit لتسجيل طلبك، وسنتواصل معك لتأكيد طريقة دفع العربون.
+        <p>إنستا باي: <strong>01098861128</strong></p>
+        <p>فودافون كاش: <strong>01098861128</strong></p>
+        <p>اسم المستلم: <strong>محمود رفاعي السيد رفاعي</strong></p>
+
+        <p class="text-amber-400 mt-3 text-sm">
+            حوّل مبلغ العربون الموضح بالأعلى ثم ارفع صورة الإيصال.
         </p>
 
+        <label class="block mt-4 mb-2 text-sm">
+            صورة إيصال التحويل
+        </label>
+
+        <input
+            type="file"
+            id="deposit-payment-proof"
+            accept="image/*"
+            onchange="uploadDepositProof(this)"
+            class="w-full text-sm"
+        >
+
+        <p id="deposit-proof-status" class="text-sm mt-2">
+            لم يتم رفع الإيصال بعد.
+        </p>
     </div>
 
     <button
         type="button"
+        id="deposit-confirm-btn"
         onclick="submitDepositOrder()"
-        class="w-full mt-4 amber-gradient text-black font-extrabold py-3 rounded-xl transition"
+        disabled
+        class="w-full mt-4 bg-gray-500 text-white font-extrabold py-3 rounded-xl opacity-50 cursor-not-allowed"
     >
         تأكيد الطلب — Deposit
         <i class="fas fa-check mr-2"></i>
     </button>
-
 </div>
 
-<div class="bg-neutral-900 border border-amber-500 rounded-xl p-4 mt-4 text-white">
-    <h3 class="font-bold text-amber-400 mb-3">
-        بيانات تحويل العربون
-    </h3>
-
-    <p>إنستا باي: <strong>01098861128</strong></p>
-    <p>فودافون كاش: <strong>01098861128</strong></p>
-    <p>اسم المستلم: <strong>محمود رفاعي السيد رفاعي</strong></p>
-
-    <p class="text-amber-400 mt-3">
-        حوّل مبلغ العربون الموضح بالأعلى ثم ارفع صورة الإيصال.
-    </p>
-
-    <label class="block mt-4 mb-2">
-        صورة إيصال التحويل
-    </label>
-
-    <input
-        type="file"
-        id="deposit-payment-proof"
-        accept="image/*"
-        onchange="uploadDepositProof(this)"
-        class="w-full text-sm"
-    >
-
-    <p id="deposit-proof-status" class="text-sm mt-2">
-        لم يتم رفع الإيصال بعد.
-    </p>
-</div>
-        
-        <!-- زر تأكيد الطلب -->
-      <button
-    type="button"
-    id="deposit-confirm-btn"
-    onclick="submitDepositOrder()"
-    disabled
-    class="w-full mt-4 bg-gray-500 text-white font-extrabold py-3 rounded-xl opacity-50 cursor-not-allowed"
->
-    تأكيد الطلب — Deposit
-</button>
-
-    </form>
+</form>
         </div><!-- /checkout-modal-content -->
     </div><!-- /checkout-modal -->
+
 
     <!-- FLOATING AI VOICE & TEXT ASSISTANT & WHATSAPP BUTTONS -->
     <div class="fixed bottom-6 left-6 z-40 flex flex-col gap-3">
@@ -5695,9 +5657,7 @@ window.openCheckoutModal = openCheckoutModal;
 window.updateTransferAmount = updateTransferAmount;
 
 
-
-
-        
+     
         function handlePaymentMethodChange() {
 
     const selectedPayment =
@@ -5935,6 +5895,7 @@ window.updateDepositAmount = updateDepositAmount;
 
         window.depositPaymentProofUrl = '';
 
+
 async function uploadDepositProof(input) {
     const file = input.files?.[0];
     const button = document.getElementById('deposit-confirm-btn');
@@ -5942,8 +5903,10 @@ async function uploadDepositProof(input) {
 
     window.depositPaymentProofUrl = '';
 
-    button.disabled = true;
-    button.classList.add('opacity-50');
+    if (button) {
+        button.disabled = true;
+        button.classList.add('opacity-50', 'cursor-not-allowed');
+    }
 
     if (!file) {
         status.textContent = 'من فضلك اختر صورة الإيصال.';
@@ -5952,6 +5915,12 @@ async function uploadDepositProof(input) {
 
     if (!file.type.startsWith('image/')) {
         status.textContent = 'الملف يجب أن يكون صورة.';
+        input.value = '';
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        status.textContent = 'حجم الصورة يجب ألا يتجاوز 5 ميجابايت.';
         input.value = '';
         return;
     }
@@ -5989,14 +5958,18 @@ async function uploadDepositProof(input) {
 
         status.textContent = 'تم رفع الإيصال بنجاح. يمكنك تأكيد الطلب الآن.';
 
-        button.disabled = false;
-        button.classList.remove('opacity-50');
+        if (button) {
+            button.disabled = false;
+            button.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
 
     } catch (error) {
+        window.depositPaymentProofUrl = '';
         status.textContent = 'فشل رفع الإيصال. حاول مرة أخرى.';
         console.error('Deposit proof upload:', error);
     }
 }
+
 
 async function submitDepositOrder() {
     try {
