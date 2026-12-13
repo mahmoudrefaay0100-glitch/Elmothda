@@ -19667,10 +19667,23 @@ function printAccountingExpenses() {
         if (status) status.textContent = 'جارٍ تفعيل الإشعارات...';
 
         try {
-            const configResponse = await fetch(API + '?action=push-config', { cache: 'no-store' });
-            const config = await configResponse.json();
-            if (!configResponse.ok || !config.publicKey) {
-                throw new Error('مفتاح الإشعارات العام غير مضبوط في إعدادات الاستضافة بعد.');
+            if (status) status.textContent = 'جارٍ الاتصال بخدمة الإشعارات...';
+            const configResponse = await fetch(API + '?action=push-config', {
+                cache: 'no-store',
+                signal: AbortSignal.timeout(12000)
+            });
+            const configText = await configResponse.text();
+            let config;
+            try {
+                config = JSON.parse(configText);
+            } catch (_) {
+                throw new Error('خدمة الإشعارات رجعت استجابة غير مفهومة. جرّب تحديث المعاينة.');
+            }
+            if (!configResponse.ok) {
+                throw new Error(config.error || 'تعذر الاتصال بخدمة الإشعارات (' + configResponse.status + ').');
+            }
+            if (!config.publicKey) {
+                throw new Error('المفتاح العام للإشعارات غير موجود في إعدادات Vercel Preview.');
             }
 
             const permission = await Notification.requestPermission();
@@ -19689,6 +19702,7 @@ function printAccountingExpenses() {
                 });
             }
 
+            if (status) status.textContent = 'تم السماح بالإشعارات. جارٍ حفظ هذا الجهاز...';
             const saveResponse = await fetch(API + '?action=subscribe', {
                 method: 'POST',
                 headers: {
@@ -19698,7 +19712,8 @@ function printAccountingExpenses() {
                 body: JSON.stringify({
                     subscription: subscription.toJSON(),
                     deviceLabel: navigator.userAgent.slice(0, 95)
-                })
+                }),
+                signal: AbortSignal.timeout(15000)
             });
             const saved = await saveResponse.json();
             if (!saveResponse.ok || !saved.success) {
