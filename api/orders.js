@@ -1,3 +1,4 @@
+
 const crypto = require('crypto');
 
 module.exports = async function handler(req, res) {
@@ -103,10 +104,6 @@ module.exports = async function handler(req, res) {
             return firstNonEmpty(...values);
         }
 
-        // =====================================================
-        // توحيد أرقام واتساب المصرية
-        // =====================================================
-
         function normalizeWhatsAppNumber(value) {
             let number = String(value || '').replace(/\D/g, '');
 
@@ -128,10 +125,6 @@ module.exports = async function handler(req, res) {
 
             return number;
         }
-
-        // =====================================================
-        // توحيد بيانات الطلب والعميل
-        // =====================================================
 
         function normalizeOrder(order = {}) {
             const customers = getCustomerObjects(order);
@@ -237,11 +230,9 @@ module.exports = async function handler(req, res) {
 
             return {
                 ...order,
-
                 customer_name: customerName,
                 customerName,
                 name: customerName,
-
                 phone,
                 customer_phone: phone,
                 customerPhone: phone,
@@ -249,13 +240,11 @@ module.exports = async function handler(req, res) {
                 phoneNumber: phone,
                 customer_phone_number: phone,
                 customerPhoneNumber: phone,
-
                 whatsapp,
                 whatsapp_number: whatsapp,
                 whatsappNumber: whatsapp,
                 customer_whatsapp: whatsapp,
                 customerWhatsapp: whatsapp,
-
                 customer: {
                     ...customer,
                     name: customerName,
@@ -271,16 +260,11 @@ module.exports = async function handler(req, res) {
                     city,
                     address
                 },
-
                 governorate,
                 city,
                 address
             };
         }
-
-        // =====================================================
-        // طلبات Supabase
-        // =====================================================
 
         async function getSupabaseJson(url, options = {}) {
             const response = await fetch(url, {
@@ -302,8 +286,94 @@ module.exports = async function handler(req, res) {
         }
 
         // =====================================================
-        // Meta Conversions API - Purchase
+        // إيصالات التحويل: المسار والرابط المؤقت
         // =====================================================
+
+        function normalizePaymentProofPath(value) {
+            const raw = String(value || '').trim();
+
+            if (!raw) return '';
+
+            if (
+                raw.startsWith('orders/') &&
+                !raw.includes('..') &&
+                !raw.includes('\\')
+            ) {
+                return raw;
+            }
+
+            try {
+                const url = new URL(raw);
+
+                if (url.origin !== SUPABASE_URL) return '';
+
+                const publicPrefix =
+                    '/storage/v1/object/public/payment-proofs/';
+
+                const signedPrefix =
+                    '/storage/v1/object/sign/payment-proofs/';
+
+                let path = '';
+
+                if (url.pathname.startsWith(publicPrefix)) {
+                    path = decodeURIComponent(
+                        url.pathname.substring(publicPrefix.length)
+                    );
+                } else if (url.pathname.startsWith(signedPrefix)) {
+                    path = decodeURIComponent(
+                        url.pathname.substring(signedPrefix.length)
+                    );
+                } else {
+                    return '';
+                }
+
+                if (
+                    !path.startsWith('orders/') ||
+                    path.includes('..') ||
+                    path.includes('\\')
+                ) {
+                    return '';
+                }
+
+                return path;
+            } catch {
+                return '';
+            }
+        }
+
+        async function createPaymentProofSignedUrl(value) {
+            const path = normalizePaymentProofPath(value);
+
+            if (!path) return '';
+
+            const encodedPath = path
+                .split('/')
+                .map(encodeURIComponent)
+                .join('/');
+
+            const { response, data } = await getSupabaseJson(
+                `${SUPABASE_URL}/storage/v1/object/sign/payment-proofs/${encodedPath}`,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        expiresIn: 600
+                    })
+                }
+            );
+
+            if (!response.ok || !data?.signedURL) {
+                console.error('PAYMENT PROOF SIGNED URL ERROR:', {
+                    status: response.status,
+                    data
+                });
+
+                return '';
+            }
+
+            return data.signedURL.startsWith('http')
+                ? data.signedURL
+                : `${SUPABASE_URL}/storage/v1${data.signedURL.startsWith('/') ? '' : '/'}${data.signedURL}`;
+        }
 
         function sha256(value) {
             return crypto
@@ -392,7 +462,6 @@ module.exports = async function handler(req, res) {
                 console.log('META PURCHASE SKIPPED: already claimed', {
                     orderId: order.id
                 });
-
                 return false;
             }
 
@@ -417,13 +486,8 @@ module.exports = async function handler(req, res) {
 
                 const userData = {};
 
-                if (phone) {
-                    userData.ph = [sha256(phone)];
-                }
-
-                if (nameParts[0]) {
-                    userData.fn = [sha256(nameParts[0])];
-                }
+                if (phone) userData.ph = [sha256(phone)];
+                if (nameParts[0]) userData.fn = [sha256(nameParts[0])];
 
                 if (nameParts.length > 1) {
                     userData.ln = [sha256(nameParts.slice(1).join(' '))];
@@ -434,17 +498,11 @@ module.exports = async function handler(req, res) {
                 }
 
                 if (order.meta_client_user_agent) {
-                    userData.client_user_agent =
-                        order.meta_client_user_agent;
+                    userData.client_user_agent = order.meta_client_user_agent;
                 }
 
-                if (order.meta_fbp) {
-                    userData.fbp = order.meta_fbp;
-                }
-
-                if (order.meta_fbc) {
-                    userData.fbc = order.meta_fbc;
-                }
+                if (order.meta_fbp) userData.fbp = order.meta_fbp;
+                if (order.meta_fbc) userData.fbc = order.meta_fbc;
 
                 const items = Array.isArray(order.items)
                     ? order.items
@@ -559,7 +617,6 @@ module.exports = async function handler(req, res) {
                 });
 
                 return true;
-
             } catch (error) {
                 console.error('META PURCHASE FAILED:', {
                     orderId: order.id,
@@ -582,10 +639,6 @@ module.exports = async function handler(req, res) {
             }
         }
 
-        // =====================================================
-        // إعدادات إشعارات واتساب
-        // =====================================================
-
         async function getWhatsAppNotificationSettings() {
             const { response, data } = await getSupabaseJson(
                 `${SUPABASE_URL}/rest/v1/site_settings` +
@@ -601,7 +654,6 @@ module.exports = async function handler(req, res) {
                     response.status,
                     data
                 );
-
                 return null;
             }
 
@@ -610,17 +662,9 @@ module.exports = async function handler(req, res) {
                 : null;
         }
 
-        // =====================================================
-        // تنسيق المبالغ
-        // =====================================================
-
         function formatMoney(value) {
             return Number(value || 0).toLocaleString('ar-EG') + ' جنيه';
         }
-
-        // =====================================================
-        // تنظيف نصوص قوالب واتساب
-        // =====================================================
 
         function sanitizeTemplateParameter(value) {
             return String(value ?? '')
@@ -629,10 +673,6 @@ module.exports = async function handler(req, res) {
                 .trim()
                 .slice(0, 1000);
         }
-
-        // =====================================================
-        // إرسال رسالة نصية للإدارة
-        // =====================================================
 
         async function sendWhatsAppText(message) {
             const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
@@ -650,7 +690,6 @@ module.exports = async function handler(req, res) {
                     hasPhoneNumberId: Boolean(phoneNumberId),
                     hasValidRecipient: Boolean(to)
                 });
-
                 return false;
             }
 
@@ -680,7 +719,6 @@ module.exports = async function handler(req, res) {
 
                 if (!response.ok) {
                     const metaError = result?.error || {};
-
                     console.error('WHATSAPP ADMIN SEND ERROR:', {
                         status: response.status,
                         code: metaError.code ?? null,
@@ -688,7 +726,6 @@ module.exports = async function handler(req, res) {
                         message: metaError.message ?? null,
                         details: metaError.error_data?.details ?? null
                     });
-
                     return false;
                 }
 
@@ -703,14 +740,9 @@ module.exports = async function handler(req, res) {
                     'WHATSAPP ADMIN REQUEST FAILED:',
                     error?.message || error
                 );
-
                 return false;
             }
         }
-
-        // =====================================================
-        // إرسال قوالب واتساب للعميل
-        // =====================================================
 
         async function sendCustomerWhatsAppNotification(event, rawOrder) {
             try {
@@ -724,23 +756,17 @@ module.exports = async function handler(req, res) {
                 if (
                     event === 'order_status' &&
                     settings.whatsapp_notify_order_status !== true
-                ) {
-                    return false;
-                }
+                ) return false;
 
                 if (
                     event === 'payment_status' &&
                     settings.whatsapp_notify_payment_status !== true
-                ) {
-                    return false;
-                }
+                ) return false;
 
                 if (
                     event === 'new_order' &&
                     settings.whatsapp_notify_new_order !== true
-                ) {
-                    return false;
-                }
+                ) return false;
 
                 const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
                 const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
@@ -762,12 +788,10 @@ module.exports = async function handler(req, res) {
                         hasPhoneNumberId: Boolean(phoneNumberId),
                         hasTemplateName: Boolean(templateName)
                     });
-
                     return false;
                 }
 
                 const order = normalizeOrder(rawOrder);
-
                 const customerPhone = normalizeWhatsAppNumber(
                     order.whatsapp || order.phone
                 );
@@ -776,7 +800,6 @@ module.exports = async function handler(req, res) {
                     console.error('CUSTOMER WHATSAPP NUMBER INVALID:', {
                         orderNumber: order.order_number || order.id
                     });
-
                     return false;
                 }
 
@@ -818,7 +841,6 @@ module.exports = async function handler(req, res) {
                             'منتج';
 
                         const qty = item.qty || item.quantity || 1;
-
                         const unitPrice = Number(
                             item.unitPrice ??
                             item.unit_price ??
@@ -881,8 +903,7 @@ module.exports = async function handler(req, res) {
                     order.paymentStatus ||
                     'Pending';
 
-                const orderStatus =
-                    order.status || 'New';
+                const orderStatus = order.status || 'New';
 
                 const servicePhone =
                     process.env.WHATSAPP_CUSTOMER_SERVICE_PHONE ||
@@ -952,9 +973,7 @@ module.exports = async function handler(req, res) {
                             type: 'template',
                             template: {
                                 name: templateName,
-                                language: {
-                                    code: language
-                                },
+                                language: { code: language },
                                 components: [{
                                     type: 'body',
                                     parameters: templateParameters
@@ -968,7 +987,6 @@ module.exports = async function handler(req, res) {
 
                 if (!response.ok) {
                     const metaError = result?.error || {};
-
                     console.error('CUSTOMER WHATSAPP ERROR:', {
                         event,
                         status: response.status,
@@ -980,7 +998,6 @@ module.exports = async function handler(req, res) {
                         templateName,
                         parameterCount: parameters.length
                     });
-
                     return false;
                 }
 
@@ -996,14 +1013,9 @@ module.exports = async function handler(req, res) {
                     'CUSTOMER WHATSAPP FAILED:',
                     error?.message || error
                 );
-
                 return false;
             }
         }
-
-        // =====================================================
-        // إشعارات الإدارة: طلب جديد / حالة الطلب / الدفع
-        // =====================================================
 
         async function notifyWhatsAppOrder(event, rawOrder) {
             try {
@@ -1014,23 +1026,17 @@ module.exports = async function handler(req, res) {
                 if (
                     event === 'new_order' &&
                     settings.whatsapp_notify_new_order !== true
-                ) {
-                    return false;
-                }
+                ) return false;
 
                 if (
                     event === 'order_status' &&
                     settings.whatsapp_notify_order_status !== true
-                ) {
-                    return false;
-                }
+                ) return false;
 
                 if (
                     event === 'payment_status' &&
                     settings.whatsapp_notify_payment_status !== true
-                ) {
-                    return false;
-                }
+                ) return false;
 
                 const order = normalizeOrder(rawOrder);
 
@@ -1040,7 +1046,6 @@ module.exports = async function handler(req, res) {
                 const customerName = order.customer_name || 'غير متاح';
                 const customerPhone = order.phone || 'غير متاح';
                 const customerWhatsapp = order.whatsapp || customerPhone;
-
                 const status = order.status || 'New';
 
                 const paymentStatus =
@@ -1122,14 +1127,9 @@ module.exports = async function handler(req, res) {
                     'WHATSAPP ADMIN NOTIFICATION FAILED:',
                     error?.message || error
                 );
-
                 return false;
             }
         }
-
-        // =====================================================
-        // أدوات المنتجات وحساب صن بيدج
-        // =====================================================
 
         function getProductId(item) {
             return String(
@@ -1176,7 +1176,6 @@ module.exports = async function handler(req, res) {
 
         // =====================================================
         // تتبع الطلبات العامة
-        // GET /api/orders?track=ORDER_NUMBER
         // =====================================================
 
         if (req.method === 'GET' && req.query?.track) {
@@ -1249,7 +1248,6 @@ module.exports = async function handler(req, res) {
                 status: order.status || 'New',
                 created_at: order.created_at || null,
                 updated_at: order.updated_at || null,
-
                 customer_name: order.customer_name,
                 phone: order.phone,
                 customer_phone: order.customer_phone,
@@ -1257,44 +1255,34 @@ module.exports = async function handler(req, res) {
                 whatsapp: order.whatsapp,
                 whatsapp_number: order.whatsapp_number,
                 whatsappNumber: order.whatsappNumber,
-
                 customer: order.customer,
-
                 governorate: order.governorate,
                 city: order.city,
                 address: order.address,
-
                 shipping_method:
                     order.shipping_method ||
                     order.delivery_method ||
                     '',
-
                 shipping_cost: Number(order.shipping_cost || 0),
                 payment_method: order.payment_method || '',
                 payment_status: order.payment_status || 'Pending',
-                payment_proof_url: order.payment_proof_url || '',
                 deposit_percent: Number(order.deposit_percent || 0),
-
                 deposit_amount: Number(
                     order.deposit_amount ?? order.deposit ?? 0
                 ),
-
                 remaining_amount: Number(
                     order.remaining_amount || 0
                 ),
-
                 subtotal: Number(order.subtotal || 0),
                 sunBadgeFee: Number(order.sunbadge_fee || 0),
                 sunbadge_fee: Number(order.sunbadge_fee || 0),
                 discount: Number(order.discount || 0),
                 total: Number(order.total || 0),
-
                 items: Array.isArray(order.items)
                     ? order.items
                     : Array.isArray(order.products)
                         ? order.products
                         : [],
-
                 notes: order.notes || order.customer_notes || ''
             };
 
@@ -1306,15 +1294,10 @@ module.exports = async function handler(req, res) {
 
         // =====================================================
         // إنشاء طلب جديد
-        // POST /api/orders
         // =====================================================
 
         if (req.method === 'POST') {
             const order = req.body || {};
-
-            // =====================================================
-            // التحقق من إيصال الدفع لطلبات Deposit فقط
-            // =====================================================
 
             const paymentMethod = String(firstNonEmpty(
                 order.paymentMethod,
@@ -1323,38 +1306,22 @@ module.exports = async function handler(req, res) {
 
             const isDepositOrder = paymentMethod === 'deposit';
 
-            const paymentProofUrl = String(firstNonEmpty(
+            const paymentProofInput = String(firstNonEmpty(
+                order.paymentProofPath,
+                order.payment_proof_path,
                 order.paymentProofUrl,
                 order.payment_proof_url
             )).trim();
 
-            if (isDepositOrder) {
-                if (!paymentProofUrl) {
-                    return res.status(400).json({
-                        success: false,
-                        error: 'يجب رفع صورة إيصال التحويل قبل تسجيل طلب Deposit.'
-                    });
-                }
+            const paymentProofPath = isDepositOrder
+                ? normalizePaymentProofPath(paymentProofInput)
+                : '';
 
-                let proofUrl;
-
-                try {
-                    proofUrl = new URL(paymentProofUrl);
-                } catch {
-                    return res.status(400).json({
-                        success: false,
-                        error: 'رابط إيصال التحويل غير صالح.'
-                    });
-                }
-
-                if (
-                    !['https:', 'http:'].includes(proofUrl.protocol)
-                ) {
-                    return res.status(400).json({
-                        success: false,
-                        error: 'رابط إيصال التحويل غير صالح.'
-                    });
-                }
+            if (isDepositOrder && !paymentProofPath) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'إيصال التحويل غير صالح. ارفع صورة الإيصال مرة أخرى.'
+                });
             }
 
             if (!order.id && !order.order_number) {
@@ -1712,7 +1679,6 @@ module.exports = async function handler(req, res) {
                 deposit_amount: depositAmount,
                 remaining_amount: remainingAmount,
 
-                // طلبات Deposit تظل Pending حتى مراجعة الإيصال يدويًا
                 payment_status: isDepositOrder
                     ? 'Pending'
                     : (
@@ -1721,16 +1687,11 @@ module.exports = async function handler(req, res) {
                         'Pending'
                     ),
 
-                // حفظ رابط إيصال التحويل المرفوع
+                // تخزين مسار الإيصال فقط
                 payment_proof_url: isDepositOrder
-                    ? paymentProofUrl
-                    : (
-                        order.paymentProofUrl ??
-                        order.payment_proof_url ??
-                        ''
-                    ),
+                    ? paymentProofPath
+                    : '',
 
-                // بيانات تتبع Meta التي وصلت من صفحة الطلب
                 meta_fbp: String(
                     order._fbp || order.fbp || ''
                 ).trim() || null,
@@ -1817,6 +1778,7 @@ module.exports = async function handler(req, res) {
                 finalOrder
             );
 
+            // لا يتم إرسال Meta Purchase عند إنشاء الطلب.
             return res.status(201).json({
                 success: true,
                 order: finalOrder
@@ -1824,7 +1786,7 @@ module.exports = async function handler(req, res) {
         }
 
         // =====================================================
-        // العمليات الإدارية تتطلب رمز الدخول
+        // العمليات الإدارية
         // =====================================================
 
         if (!token) {
@@ -1835,7 +1797,7 @@ module.exports = async function handler(req, res) {
         }
 
         // =====================================================
-        // جلب كل الطلبات
+        // جلب كل الطلبات للإدارة
         // =====================================================
 
         if (req.method === 'GET') {
@@ -1857,7 +1819,26 @@ module.exports = async function handler(req, res) {
             }
 
             const orders = Array.isArray(data)
-                ? data.map(normalizeOrder)
+                ? await Promise.all(
+                    data.map(async rawOrder => {
+                        const order = normalizeOrder(rawOrder);
+
+                        const proofPath = normalizePaymentProofPath(
+                            order.payment_proof_url
+                        );
+
+                        const signedProofUrl = proofPath
+                            ? await createPaymentProofSignedUrl(proofPath)
+                            : '';
+
+                        return {
+                            ...order,
+                            payment_proof_path: proofPath,
+                            payment_proof_url: signedProofUrl,
+                            paymentProofUrl: signedProofUrl
+                        };
+                    })
+                )
                 : [];
 
             return res.status(200).json({
@@ -2052,7 +2033,6 @@ module.exports = async function handler(req, res) {
 
             const updatedOrder = normalizeOrder(data[0]);
 
-            // إرسال Purchase فقط عند انتقال الطلب إلى Confirmed
             if (
                 updateData.status === 'Confirmed' &&
                 oldOrder.status !== 'Confirmed'
