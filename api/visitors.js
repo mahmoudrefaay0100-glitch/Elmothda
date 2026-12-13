@@ -4,6 +4,17 @@ export default async function handler(req, res) {
             process.env.SUPABASE_URL ||
             'https://kxtiqtcxkcwdvljiadfn.supabase.co';
 
+        const action = String(req.query?.action || req.body?.action || '').trim();
+
+        // This public-key configuration endpoint does not need database access.
+        // Return it before checking the service-role key so Preview can reach it.
+        if (req.method === 'GET' && action === 'push-config') {
+            return res.status(200).json({
+                success: true,
+                publicKey: process.env.VAPID_PUBLIC_KEY || ''
+            });
+        }
+
         const SUPABASE_SERVICE_ROLE_KEY =
             process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -15,8 +26,6 @@ export default async function handler(req, res) {
         }
 
         const now = Date.now();
-
-        const action = String(req.query?.action || req.body?.action || '').trim();
 
         const adminToken = String(
             req.headers?.authorization || ''
@@ -44,13 +53,6 @@ export default async function handler(req, res) {
             Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
             'Content-Type': 'application/json'
         };
-
-        if (req.method === 'GET' && action === 'push-config') {
-            return res.status(200).json({
-                success: true,
-                publicKey: process.env.VAPID_PUBLIC_KEY || ''
-            });
-        }
 
         if (req.method === 'POST' && action === 'subscribe') {
             if (!(await requireAdmin())) {
