@@ -2078,6 +2078,45 @@ if (isDepositOrder) {
                 finalOrder
             );
 
+
+            // Push notification is best-effort and must never block a saved order.
+            try {
+                const eventKey = `order:${String(savedOrder.id)}`;
+                const claimResponse = await fetch(
+                    `${SUPABASE_URL}/rest/v1/push_events`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            apikey: SUPABASE_SERVICE_ROLE_KEY,
+                            Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+                            'Content-Type': 'application/json',
+                            Prefer: 'resolution=ignore-duplicates,return=representation'
+                        },
+                        body: JSON.stringify({
+                            event_key: eventKey,
+                            event_type: 'order'
+                        })
+                    }
+                );
+
+                if (claimResponse.ok) {
+                    const claimed = await claimResponse.json();
+                    if (Array.isArray(claimed) && claimed.length) {
+                        const { sendPushNotification } = require('../lib/push');
+                        await sendPushNotification({
+                            title: 'طلب جديد من الموقع',
+                            body: `تم استلام طلب جديد رقم ${String(finalOrder.order_number || savedOrder.id).slice(0, 50)}`,
+                            url: '/',
+                            tag: eventKey
+                        });
+                    }
+                } else {
+                    console.error('ORDER PUSH DEDUPLICATION ERROR:', await claimResponse.text());
+                }
+            } catch (pushError) {
+                console.error('ORDER PUSH ERROR:', pushError);
+            }
+
             // لا يتم إرسال Meta Purchase عند إنشاء الطلب.
             return res.status(201).json({
                 success: true,
