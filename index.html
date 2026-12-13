@@ -1,6 +1,30 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+(function () {
+    function reportProblem(message, source, line) {
+        if (document.getElementById('elmothda-script-error-report')) return;
+        function show() {
+            const panel = document.createElement('div');
+            panel.id = 'elmothda-script-error-report';
+            panel.style.cssText = 'position:fixed;z-index:2147483647;top:8px;left:8px;right:8px;padding:14px;background:#7f1d1d;color:#fff;border:2px solid #fca5a5;border-radius:12px;font:14px/1.7 Arial,sans-serif;direction:rtl;text-align:right;white-space:pre-wrap';
+            panel.textContent = 'تم رصد خطأ منع تشغيل بعض أزرار الموقع:\n' + String(message || 'خطأ JavaScript') + (source ? '\nالمصدر: ' + source : '') + (line ? '\nالسطر: ' + line : '');
+            (document.body || document.documentElement).appendChild(panel);
+        }
+        if (document.body) show();
+        else document.addEventListener('DOMContentLoaded', show, { once: true });
+    }
+    window.addEventListener('error', function (event) {
+        reportProblem(event.message || 'تعذر تحميل ملف أو تشغيل كود JavaScript', event.filename, event.lineno);
+    }, true);
+    window.addEventListener('unhandledrejection', function (event) {
+        const reason = event.reason;
+        reportProblem(reason && reason.message ? reason.message : String(reason || 'Promise rejected'));
+    });
+})();
+</script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111111">
