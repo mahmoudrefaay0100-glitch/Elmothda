@@ -5897,14 +5897,17 @@ window.updateDepositAmount = updateDepositAmount;
 
 
 
+
 async function uploadDepositProof(input) {
     const file = input.files?.[0];
     const button = document.getElementById('deposit-confirm-btn');
     const status = document.getElementById('deposit-proof-status');
 
-    // تصفير أي إيصال سابق
+    // تصفير أي إيصال أو جلسة سابقة
     window.depositPaymentProofPath = '';
     window.depositPaymentProofUrl = '';
+    window.depositPaymentProofToken = '';
+    window.depositPaymentProofSessionId = '';
 
     if (button) {
         button.disabled = true;
@@ -5939,9 +5942,38 @@ async function uploadDepositProof(input) {
         return;
     }
 
-    status.textContent = 'جاري رفع صورة الإيصال...';
-
     try {
+        // إنشاء جلسة رفع مؤقتة قبل إرسال الإيصال
+        status.textContent = 'جاري تجهيز جلسة رفع الإيصال...';
+
+        const sessionResponse = await fetch('/api/orders', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                action: 'create_payment_proof_session'
+            })
+        });
+
+        const sessionResult = await sessionResponse.json();
+
+        if (
+            !sessionResponse.ok ||
+            !sessionResult.success ||
+            !sessionResult.token ||
+            !sessionResult.sessionId
+        ) {
+            throw new Error(
+                sessionResult.error || 'تعذر تجهيز جلسة رفع الإيصال.'
+            );
+        }
+
+        window.depositPaymentProofToken = sessionResult.token;
+        window.depositPaymentProofSessionId = sessionResult.sessionId;
+
+        status.textContent = 'جاري قراءة ورفع صورة الإيصال...';
+
         const fileData = await new Promise((resolve, reject) => {
             const reader = new FileReader();
 
@@ -5962,7 +5994,8 @@ async function uploadDepositProof(input) {
                 fileName: file.name,
                 fileType: file.type,
                 fileData,
-                folder: 'payment-proofs'
+                folder: 'payment-proofs',
+                paymentProofToken: window.depositPaymentProofToken
             })
         });
 
@@ -5974,7 +6007,6 @@ async function uploadDepositProof(input) {
             );
         }
 
-        // الاحتفاظ بمسار الملف فقط وليس الرابط العام
         window.depositPaymentProofPath = result.path;
 
         status.textContent =
@@ -5991,6 +6023,8 @@ async function uploadDepositProof(input) {
     } catch (error) {
         window.depositPaymentProofPath = '';
         window.depositPaymentProofUrl = '';
+        window.depositPaymentProofToken = '';
+        window.depositPaymentProofSessionId = '';
 
         status.textContent =
             error.message || 'فشل رفع الإيصال. حاول مرة أخرى.';
@@ -6003,6 +6037,7 @@ async function uploadDepositProof(input) {
         console.error('Deposit proof upload:', error);
     }
 }
+
 
 
 
@@ -6050,18 +6085,23 @@ async function submitDepositOrder() {
             return;
         }
 
-        // التأكد من رفع الإيصال واستلام مساره
+        // التأكد من رفع الإيصال ووجود جلسة صالحة
         const paymentProofPath = String(
             window.depositPaymentProofPath || ''
+        ).trim();
+
+        const paymentProofToken = String(
+            window.depositPaymentProofToken || ''
         ).trim();
 
         if (
             !paymentProofPath ||
             !paymentProofPath.startsWith('orders/') ||
             paymentProofPath.includes('..') ||
-            paymentProofPath.includes('\\')
+            paymentProofPath.includes('\\') ||
+            !paymentProofToken
         ) {
-            alert('يجب رفع صورة إيصال التحويل بنجاح أولاً.');
+            alert('يجب رفع صورة إيصال التحويل بنجاح أولاً. إذا انتهت صلاحية الجلسة، ارفع الإيصال مرة أخرى.');
             return;
         }
 
@@ -6185,7 +6225,10 @@ async function submitDepositOrder() {
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify(newOrder)
+                body: JSON.stringify({
+                    ...newOrder,
+                    paymentProofToken
+                })
             });
 
             const result = await response.json();
@@ -6376,9 +6419,11 @@ async function submitDepositOrder() {
             currentCart = [];
             localStorage.removeItem('cart');
 
-            // مسح مسار الإيصال من الذاكرة بعد نجاح الطلب
+            // مسح بيانات جلسة الإيصال بعد نجاح الطلب
             window.depositPaymentProofPath = '';
             window.depositPaymentProofUrl = '';
+            window.depositPaymentProofToken = '';
+            window.depositPaymentProofSessionId = '';
 
             if (window.top && window.top !== window.self) {
                 window.top.location.href = '/thank-you.html';
@@ -6408,6 +6453,7 @@ async function submitDepositOrder() {
         );
     }
 }
+
 
 
 function closeCheckoutModal() {
