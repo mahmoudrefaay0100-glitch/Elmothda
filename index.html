@@ -19665,9 +19665,31 @@ function printAccountingExpenses() {
     };
 
     function decodeVapidKey(base64String) {
-        const padding = '='.repeat((4 - base64String.length % 4) % 4);
-        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-        const raw = atob(base64);
+        // Vercel environment values may accidentally include quotes or line breaks.
+        // Normalize Base64URL safely before decoding; never log or expose the key.
+        let normalized = String(base64String || '').trim();
+        if ((normalized.startsWith('"') && normalized.endsWith('"')) ||
+            (normalized.startsWith("'") && normalized.endsWith("'"))) {
+            normalized = normalized.slice(1, -1).trim();
+        }
+        normalized = normalized.replace(/\\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+
+        if (!normalized || !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized) || normalized.length % 4 === 1) {
+            throw new Error('المفتاح العام للإشعارات في Vercel غير مضبوط بصيغة صحيحة. راجع VAPID_PUBLIC_KEY فقط، ويجب أن يحتوي على المفتاح العام وحده دون علامات اقتباس أو نص إضافي.');
+        }
+
+        const padding = '='.repeat((4 - normalized.length % 4) % 4);
+        let raw;
+        try {
+            raw = atob(normalized + padding);
+        } catch (_) {
+            throw new Error('تعذر قراءة المفتاح العام للإشعارات. راجع قيمة VAPID_PUBLIC_KEY في إعدادات Vercel Preview.');
+        }
+
+        if (raw.length !== 65 || raw.charCodeAt(0) !== 4) {
+            throw new Error('قيمة VAPID_PUBLIC_KEY ليست مفتاح Web Push عامًا صالحًا. استخدم قيمة publicKey الناتجة من أمر توليد مفاتيح VAPID، وليس privateKey.');
+        }
+
         const output = new Uint8Array(raw.length);
         for (let i = 0; i < raw.length; ++i) output[i] = raw.charCodeAt(i);
         return output;
