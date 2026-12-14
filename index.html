@@ -16,7 +16,17 @@
         else document.addEventListener('DOMContentLoaded', show, { once: true });
     }
     window.addEventListener('error', function (event) {
-        reportProblem(event.message || 'تعذر تحميل ملف أو تشغيل كود JavaScript', event.filename, event.lineno);
+        // Resource-load errors have no event.message. Report the exact resource
+        // and ignore images/fonts/stylesheets so they are not mislabeled as JS.
+        if (event.target && event.target !== window) {
+            const target = event.target;
+            const tag = String(target.tagName || 'RESOURCE').toUpperCase();
+            const source = target.src || target.href || '';
+            if (tag !== 'SCRIPT') return;
+            reportProblem('تعذر تحميل ملف JavaScript: ' + (source || 'ملف بدون عنوان'), source, '');
+            return;
+        }
+        reportProblem(event.message || 'خطأ أثناء تشغيل JavaScript', event.filename, event.lineno);
     }, true);
     window.addEventListener('unhandledrejection', function (event) {
         const reason = event.reason;
