@@ -507,13 +507,16 @@
             const prepared = prepareCustomizerFrame(frame);
 
             if (!prepared) {
+                /*
+                 * بعض المتصفحات أو إعدادات الاستضافة قد تمنع قراءة
+                 * مستند المتجر داخل iframe. لا نوقف العميل؛ نفتح
+                 * المتجر مباشرةً مع نفس رقم المنتج ليظهر مودال
+                 * التخصيص الأصلي دون إطار وسيط.
+                 */
                 closeOverlay();
-
-                alert(
-                    'تعذر تجهيز نافذة التخصيص. ' +
-                    'تأكد من أن المتجر يعمل بصورة طبيعية.'
-                );
-
+                window.location.href =
+                    '/?customize=' +
+                    encodeURIComponent(String(product.id));
                 return;
             }
 
@@ -533,15 +536,13 @@
             }
 
             console.error(
-                'تعذر تحميل صفحة المتجر داخل إطار التخصيص.'
+                'تعذر تحميل صفحة المتجر داخل إطار التخصيص؛ سيتم فتح التخصيص مباشرة.'
             );
 
             closeOverlay();
-
-            alert(
-                'تعذر تحميل نافذة التخصيص. ' +
-                'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.'
-            );
+            window.location.href =
+                '/?customize=' +
+                encodeURIComponent(String(product.id));
         });
 
         /*
