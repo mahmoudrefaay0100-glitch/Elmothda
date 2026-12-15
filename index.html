@@ -391,7 +391,7 @@
                     </div>
                     <div class="flex items-center space-x-2 space-x-reverse overflow-x-auto w-full md:w-auto pb-2 md:pb-0" id="category-pills-bar"></div>
                 </div>
-                <div id="products-grid-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+                <div id="products-grid-container" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6"></div>
             </div>
 
             <!-- Commercial Projects Banner -->
@@ -4271,7 +4271,7 @@ async function saveWhatsAppNotificationSettings() {
             container.innerHTML = filtered.map(product => `
                 <div class="product-card bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden flex flex-col justify-between">
                     <div>
-                        <div class="relative h-52 bg-neutral-950 overflow-hidden group">
+                        <div class="relative h-36 sm:h-52 bg-neutral-950 overflow-hidden group">
 <img
     src="${product.images?.[0] || product.image_url || 'https://placehold.co/400'}"
     alt="${product.title}"
@@ -4281,20 +4281,20 @@ async function saveWhatsAppNotificationSettings() {
 >                            ${product.featured ? `<span class="absolute top-3 right-3 wine-gradient text-white text-[10px] font-extrabold px-2.5 py-1 rounded-md shadow">مميز</span>` : ''}
                             <span class="absolute bottom-3 right-3 bg-black/80 backdrop-blur text-brand-amber text-[10px] font-bold px-2 py-0.5 rounded border border-neutral-700">${product.category}</span>
                         </div>
-                        <div class="p-4 space-y-2">
-                            <h4 class="text-sm font-bold text-white line-clamp-1">${product.title}</h4>
+                        <div class="p-2 sm:p-4 space-y-2">
+                            <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-1">${product.title}</h4>
                             <p class="text-xs text-gray-400 line-clamp-2 leading-relaxed">${product.description}</p>
                             ${product.dimensions ? `<p class="text-[10px] text-gray-500"><i class="fas fa-ruler-combined ml-1"></i>${product.dimensions}</p>` : ''}
                             <div class="pt-2 flex items-center justify-between">
                                 <div>
                                     <span class="text-xs text-gray-500">السعر:</span>
-                                    <span class="text-base font-extrabold gold-gradient-text">${product.price.toLocaleString()} ج.م</span>
+                                    <span class="text-sm sm:text-base font-extrabold gold-gradient-text">${product.price.toLocaleString()} ج.م</span>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="p-4 pt-0">
-                        <button onclick="openCustomizerModal('${product.id}')" class="w-full amber-gradient hover:opacity-90 text-black font-extrabold py-2.5 rounded-xl transition text-xs flex items-center justify-center">
+                    <div class="p-2 sm:p-4 pt-0">
+                        <button onclick="openCustomizerModal('${product.id}')" class="w-full amber-gradient hover:opacity-90 text-black font-extrabold py-2 sm:py-2.5 rounded-xl transition text-[10px] sm:text-xs flex items-center justify-center">
                             <i class="fas fa-sliders-h ml-1.5"></i> تخصيص وإضافة للسلة
                         </button>
                     </div>
@@ -4317,7 +4317,7 @@ async function saveWhatsAppNotificationSettings() {
             container.innerHTML = filtered.map(product => `
                 <div class="product-card bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden flex flex-col justify-between p-4">
                     <h4 class="text-sm font-bold text-white">${product.title}</h4>
-                    <span class="text-base font-extrabold gold-gradient-text">${product.price.toLocaleString()} ج.م</span>
+                    <span class="text-sm sm:text-base font-extrabold gold-gradient-text">${product.price.toLocaleString()} ج.م</span>
                     <button onclick="openCustomizerModal('${product.id}')" class="w-full amber-gradient text-black font-bold py-2 rounded-xl text-xs mt-2">تخصيص الطلب</button>
                 </div>
             `).join('');
