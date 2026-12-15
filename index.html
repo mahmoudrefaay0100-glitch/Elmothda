@@ -6999,9 +6999,8 @@ remainingAmount:
         );
 
         alert(
-            'تم تسجيل الطلب، لكن تعذر إكمال الدفع الإلكتروني. رقم الطلب: ' +
-            String(data?.order?.order_number || data?.order?.id || newOrder.id) +
-            '\n' + (error?.message || '')
+            'تعذر إكمال تسجيل الطلب أو بدء الدفع الإلكتروني. حاول مرة أخرى بعد قليل.\n' +
+            (error?.message || '')
         );
 
         return;
