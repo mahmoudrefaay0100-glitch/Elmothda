@@ -2204,71 +2204,19 @@
     class="col-span-1 mt-4 bg-neutral-950 border border-neutral-800 rounded-xl p-4"
 >
 
-    <div id="payment-step-transfer">
-
-        <div class="mb-4">
-
-            <p class="text-sm font-bold text-white mb-2">
-                💳 بيانات التحويل
-            </p>
-
-            <div class="bg-black border border-neutral-700 rounded-lg p-3 text-sm text-gray-300">
-
-                <p>
-                    <span class="text-gray-400">
-                        اسم الحساب:
-                    </span>
-
-                    <strong class="text-white">
-                        محمود رفاعي السيد رفاعي
-                    </strong>
-                </p>
-
-                <p>
-                    <span class="text-gray-400">
-                        رقم الحساب:
-                    </span>
-
-                    <strong class="text-white">
-                        4295001525320601018
-                    </strong>
-                </p>
-
-                <p>
-                    المبلغ المطلوب للتحويل:
-                    <span
-                        id="transfer-amount"
-                        class="text-brand-amber font-bold"
-                    >
-                        0 ج.م
-                    </span>
-                </p>
-
-            </div>
+    <div id="payment-step-transfer" class="space-y-3">
+        <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-center">
+            <i class="fas fa-lock text-amber-400 text-2xl mb-2"></i>
+            <p class="text-white font-bold">الدفع الإلكتروني الآمن عبر Paymob</p>
+            <p class="text-xs text-gray-300 mt-2 leading-6">ادفع قيمة الطلب ببطاقة Visa أو Mastercard من خلال صفحة دفع آمنة.</p>
         </div>
-
-        <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 mb-4">
-
-            <p class="text-xs text-amber-300 leading-6">
-                قم بتحويل المبلغ الموضح أعلاه، وبعد إتمام التحويل
-                اضغط على الزر التالي لإرفاق صورة الإيصال.
-            </p>
-
-        </div>
-
-        <button
-            type="button"
-            onclick="finishPaymentAndOpenReceipt()"
-            class="w-full amber-gradient text-black font-extrabold py-3 rounded-xl transition"
-        >
-            تم التحويل
-            <i class="fas fa-check mr-2"></i>
+        <button type="submit" id="paymob-checkout-btn"
+            class="w-full amber-gradient text-black font-extrabold py-3 rounded-xl transition">
+            <i class="fas fa-credit-card ml-2"></i>
+            المتابعة للدفع بالفيزا أو ماستركارد
         </button>
-
     </div>
-
 </div>
-
 
 
 <!-- تفاصيل Deposit -->
@@ -6865,162 +6813,18 @@ if (!selectedShip) {
 const total =
     subtotal + shippingCost;
     /* =========================================
-       1 - التأكد من وجود إيصال التحويل
-    ========================================= */
-
-    const paymentProofInput =
-        document.getElementById('payment-proof');
-
-    if (
-        !paymentProofInput ||
-        !paymentProofInput.files ||
-        paymentProofInput.files.length === 0
-    ) {
-        alert(
-            'من فضلك ارفع صورة إيصال التحويل أولاً قبل تأكيد الطلب.'
-        );
-        return;
-    }
-
-    const paymentProofFile =
-        paymentProofInput.files[0];
-
-    /* =========================================
-       2 - التأكد أن الملف صورة
-    ========================================= */
-
-    if (
-        !paymentProofFile.type ||
-        !paymentProofFile.type.startsWith('image/')
-    ) {
-        alert(
-            'من فضلك اختر صورة صحيحة لإيصال التحويل.'
-        );
-        return;
-    }
-
-    /* =========================================
-       3 - قراءة الصورة وتحويلها Base64
-    ========================================= */
-
-    let fileData = '';
-
-    try {
-
-        fileData =
-            await new Promise((resolve, reject) => {
-
-                const reader =
-                    new FileReader();
-
-                reader.onload = () =>
-                    resolve(reader.result);
-
-                reader.onerror = () =>
-                    reject(
-                        new Error(
-                            'فشل قراءة صورة الإيصال'
-                        )
-                    );
-
-                reader.readAsDataURL(
-                    paymentProofFile
-                );
-            });
-
-    } catch (error) {
-
-        console.error(
-            'READ PAYMENT PROOF ERROR:',
-            error
-        );
-
-        alert(
-            'لم نتمكن من قراءة صورة الإيصال.'
-        );
-
-        return;
-    }
-
-    /* =========================================
-       4 - رفع صورة الإيصال إلى Supabase
-    ========================================= */
-
-    let paymentProofUrl = '';
-
-    try {
-
-        const uploadResponse =
-            await fetch(
-                '/api/upload-image',
-                {
-                    method: 'POST',
-
-                    headers: {
-                        'Content-Type':
-                            'application/json'
-                    },
-
-                    body: JSON.stringify({
-                        fileName:
-                            paymentProofFile.name,
-
-                        fileType:
-                            paymentProofFile.type,
-
-                        fileData:
-                            fileData,
-
-                        folder:
-                            'payment-proofs'
-                    })
-                }
-            );
-
-        const uploadData =
-            await uploadResponse.json();
-
-        if (
-            !uploadResponse.ok ||
-            !uploadData.success ||
-            !uploadData.image_url
-        ) {
-            throw new Error(
-                uploadData?.error ||
-                'فشل رفع إيصال التحويل'
-            );
-        }
-
-        paymentProofUrl =
-            uploadData.image_url;
-
-    } catch (error) {
-
-        console.error(
-            'PAYMENT PROOF UPLOAD ERROR:',
-            error
-        );
-
-        alert(
-            'فشل رفع إيصال التحويل.\n' +
-            (error?.message || '')
-        );
-
-        return;
-    }
-
-    /* =========================================
        5 - إنشاء الطلب
     ========================================= */
 
   const selectedPayment =
     document.querySelector(
-        'input[name="payment_method"]:checked'
+        'input[name="pay_method"]:checked'
     );
 
 const paymentMethod =
-    selectedPayment?.value ||
-    'Visa / Mastercard';
+    selectedPayment?.value === 'deposit'
+        ? 'Deposit'
+        : 'Visa / Mastercard';
 
 window.trackMetaEvent?.('AddPaymentInfo', {
     ...window.getMetaCartPayload?.(currentCart, total),
@@ -7105,7 +6909,7 @@ remainingAmount:
             'Pending',
 
         paymentProofUrl:
-            paymentProofUrl,
+            '',
 
         status:
             'New'
@@ -7165,6 +6969,28 @@ remainingAmount:
 
         saveState();
 
+        if (paymentMethod === 'Visa / Mastercard') {
+            const payButton = document.getElementById('paymob-checkout-btn');
+            if (payButton) {
+                payButton.disabled = true;
+                payButton.textContent = 'جاري تحويلك إلى صفحة الدفع الآمنة...';
+            }
+
+            const paymentResponse = await fetch('/api/paymob', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ order_id: data.order?.id })
+            });
+            const paymentData = await paymentResponse.json();
+
+            if (!paymentResponse.ok || !paymentData.success || !paymentData.checkout_url) {
+                throw new Error(paymentData.error || 'تعذر تجهيز عملية الدفع الإلكتروني.');
+            }
+
+            window.location.assign(paymentData.checkout_url);
+            return;
+        }
+
     } catch (error) {
 
         console.error(
@@ -7173,8 +6999,9 @@ remainingAmount:
         );
 
         alert(
-            'تم رفع صورة الإيصال، ولكن حدث خطأ أثناء تسجيل الطلب.\n' +
-            (error?.message || '')
+            'تم تسجيل الطلب، لكن تعذر إكمال الدفع الإلكتروني. رقم الطلب: ' +
+            String(data?.order?.order_number || data?.order?.id || newOrder.id) +
+            '\n' + (error?.message || '')
         );
 
         return;
