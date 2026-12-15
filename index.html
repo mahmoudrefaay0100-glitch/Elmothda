@@ -4305,6 +4305,14 @@ async function saveWhatsAppNotificationSettings() {
         let selectedUpholsteryId = null;
         let selectedCushionColor = null;
         let selectedWickerColor = null;
+        let selectedFrameColor = null;
+        const frameColorOptions = [
+            { name: 'أسود مطفي', hex: '#252525' },
+            { name: 'أبيض', hex: '#F3F3F0' },
+            { name: 'رمادي', hex: '#858585' },
+            { name: 'بني', hex: '#65432F' },
+            { name: 'ذهبي', hex: '#C49A45' }
+        ];
         let sunbrellaChecked = false;
         let customizerQty = 1;
 
@@ -4408,6 +4416,8 @@ function openCustomizerModal(productId) {
 
     selectedWickerColor =
         appState.wickerColors?.[0]?.name || '';
+
+    selectedFrameColor = frameColorOptions[0]?.name || 'أسود مطفي';
 
     sunbrellaChecked = false;
     customizerQty = 1;
@@ -4662,50 +4672,78 @@ const grandTotal = productsTotal + sunBadgeTotal;
                     </div>
                 ` : ''}
 
-                <div>
-                    <label class="block text-sm font-extrabold text-gray-800 mb-2">
-                        لون التنجيد:
-                        <span class="text-amber-700 font-bold">${selectedCushionColor}</span>
-                    </label>
-
-                    <div class="flex flex-wrap gap-2">
-                        ${appState.cushionColors.map(c => `
-                            <button
-                                onclick="selectCushionColor('${String(c.name).replace(/'/g, "\\'")}')"
-                                title="${c.name}"
-                                class="w-9 h-9 rounded-full border border-gray-300 transition transform hover:scale-110 ${
-                                    selectedCushionColor === c.name
-                                        ? 'ring-2 ring-amber-500 scale-110'
-                                        : ''
-                                }"
-                                style="background-color: ${c.hex}"
-                            ></button>
-                        `).join('')}
-                    </div>
+                <div class="rounded-xl border border-gray-200 bg-white">
+                    <details class="group">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3">
+                            <span class="text-sm font-extrabold text-gray-800">لون التنجيد:</span>
+                            <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-gray-700">
+                                <span class="h-4 w-4 shrink-0 rounded-full border border-gray-300 shadow-sm" style="background-color: ${appState.cushionColors.find(x => x.name === selectedCushionColor)?.hex || appState.cushionColors.find(x => x.name === selectedCushionColor)?.color || '#cccccc'}"></span>
+                                <span class="truncate">${selectedCushionColor || 'اختر اللون'}</span>
+                                <i class="fas fa-chevron-down text-xs text-gray-400 transition group-open:rotate-180"></i>
+                            </span>
+                        </summary>
+                        <div class="border-t border-gray-100 px-2 py-2 space-y-1 max-h-44 overflow-y-auto">
+                            ${appState.cushionColors.map(option => `
+                                <button type="button" onclick="selectCushionColor('${String(option.name).replace(/'/g, "\\'")}')"
+                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedCushionColor === option.name ? 'bg-amber-50 text-amber-900 font-extrabold' : 'text-gray-700 hover:bg-gray-50'}">
+                                    <span class="flex items-center gap-2">
+                                        <span class="h-4 w-4 rounded-full border border-gray-300 shadow-sm" style="background-color: ${option.hex || option.color || '#cccccc'}"></span>
+                                        <span>${option.name}</span>
+                                    </span>
+                                    ${selectedCushionColor === option.name ? '<i class="fas fa-check text-amber-600"></i>' : ''}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </details>
                 </div>
-
-                <div>
-                    <label class="block text-sm font-extrabold text-gray-800 mb-2">
-                        لون مشدود الرتان:
-                        <span class="text-amber-700 font-bold">${selectedWickerColor}</span>
-                    </label>
-
-                    <div class="flex flex-wrap gap-2">
-                        ${appState.wickerColors.map(w => `
-                            <button
-                                onclick="selectWickerColor('${String(w.name).replace(/'/g, "\\'")}')"
-                                title="${w.name}"
-                                class="w-9 h-9 rounded-full border border-gray-300 transition transform hover:scale-110 ${
-                                    selectedWickerColor === w.name
-                                        ? 'ring-2 ring-amber-500 scale-110'
-                                        : ''
-                                }"
-                                style="background-color: ${w.hex}"
-                            ></button>
-                        `).join('')}
-                    </div>
+                <div class="rounded-xl border border-gray-200 bg-white">
+                    <details class="group">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3">
+                            <span class="text-sm font-extrabold text-gray-800">لون مشدود الرتان أو الدوبار:</span>
+                            <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-gray-700">
+                                <span class="h-4 w-4 shrink-0 rounded-full border border-gray-300 shadow-sm" style="background-color: ${appState.wickerColors.find(x => x.name === selectedWickerColor)?.hex || appState.wickerColors.find(x => x.name === selectedWickerColor)?.color || '#cccccc'}"></span>
+                                <span class="truncate">${selectedWickerColor || 'اختر اللون'}</span>
+                                <i class="fas fa-chevron-down text-xs text-gray-400 transition group-open:rotate-180"></i>
+                            </span>
+                        </summary>
+                        <div class="border-t border-gray-100 px-2 py-2 space-y-1 max-h-44 overflow-y-auto">
+                            ${appState.wickerColors.map(option => `
+                                <button type="button" onclick="selectWickerColor('${String(option.name).replace(/'/g, "\\'")}')"
+                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedWickerColor === option.name ? 'bg-amber-50 text-amber-900 font-extrabold' : 'text-gray-700 hover:bg-gray-50'}">
+                                    <span class="flex items-center gap-2">
+                                        <span class="h-4 w-4 rounded-full border border-gray-300 shadow-sm" style="background-color: ${option.hex || option.color || '#cccccc'}"></span>
+                                        <span>${option.name}</span>
+                                    </span>
+                                    ${selectedWickerColor === option.name ? '<i class="fas fa-check text-amber-600"></i>' : ''}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </details>
                 </div>
-
+                <div class="rounded-xl border border-gray-200 bg-white">
+                    <details class="group">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3">
+                            <span class="text-sm font-extrabold text-gray-800">لون الشاسيه الحديد:</span>
+                            <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-gray-700">
+                                <span class="h-4 w-4 shrink-0 rounded-full border border-gray-300 shadow-sm" style="background-color: ${frameColorOptions.find(x => x.name === selectedFrameColor)?.hex || '#252525'}"></span>
+                                <span class="truncate">${selectedFrameColor || 'اختر اللون'}</span>
+                                <i class="fas fa-chevron-down text-xs text-gray-400 transition group-open:rotate-180"></i>
+                            </span>
+                        </summary>
+                        <div class="border-t border-gray-100 px-2 py-2 space-y-1">
+                            ${frameColorOptions.map(option => `
+                                <button type="button" onclick="selectFrameColor('${option.name}')"
+                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedFrameColor === option.name ? 'bg-amber-50 text-amber-900 font-extrabold' : 'text-gray-700 hover:bg-gray-50'}">
+                                    <span class="flex items-center gap-2">
+                                        <span class="h-4 w-4 rounded-full border border-gray-300 shadow-sm" style="background-color: ${option.hex}"></span>
+                                        <span>${option.name}</span>
+                                    </span>
+                                    ${selectedFrameColor === option.name ? '<i class="fas fa-check text-amber-600"></i>' : ''}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </details>
+                </div>
                 <div class="flex items-center justify-between border-t border-gray-200 pt-4">
                     <span class="text-sm font-bold text-gray-700">
                         الكمية المطلوبة:
@@ -4792,6 +4830,7 @@ const grandTotal = productsTotal + sunBadgeTotal;
         function selectUpholstery(id) { selectedUpholsteryId = id; renderCustomizerModalContent(); }
         function selectCushionColor(name) { selectedCushionColor = name; renderCustomizerModalContent(); }
         function selectWickerColor(name) { selectedWickerColor = name; renderCustomizerModalContent(); }
+        function selectFrameColor(name) { selectedFrameColor = name; renderCustomizerModalContent(); }
         function toggleSunbrella(checked) { sunbrellaChecked = checked; renderCustomizerModalContent(); }
         function changeCustomizerQty(delta) { customizerQty = Math.max(1, customizerQty + delta); renderCustomizerModalContent(); }
 
@@ -4932,6 +4971,7 @@ function confirmAddToCart(goToCheckout = false) {
 
         cushionColor: selectedCushionColor,
         wickerColor: selectedWickerColor,
+        frameColor: selectedFrameColor,
 
         sunbrellaAdded: false
     };
@@ -8621,11 +8661,10 @@ function renderAdminOrders() {
                 return `
                     <div class="mb-1">
                         ${title} (×${qty})
-                        ${
-                            upholstery
-                                ? `<div class="text-xs text-gray-400">التنجيد: ${upholstery}</div>`
-                                : ''
-                        }
+                        ${upholstery ? `<div class="text-xs text-gray-400">التنجيد: ${upholstery}</div>` : ''}
+                        ${item.cushionColor ? `<div class="text-xs text-gray-400">لون التنجيد: ${item.cushionColor}</div>` : ''}
+                        ${item.wickerColor ? `<div class="text-xs text-gray-400">لون مشدود الرتان/الدوبار: ${item.wickerColor}</div>` : ''}
+                        ${item.frameColor ? `<div class="text-xs text-gray-400">لون الشاسيه الحديد: ${item.frameColor}</div>` : ''}
                     </div>
                 `;
             }).join('')
