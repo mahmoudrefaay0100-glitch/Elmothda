@@ -730,19 +730,23 @@
                     <section class="product-panel p-5 md:p-7 space-y-5">
                         ${product.category ? `<p class="inline-flex rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-[#a47716]">${safe(product.category)}</p>` : ''}
                         <h1 class="text-2xl md:text-3xl font-extrabold leading-relaxed text-gray-900">${safe(product.title)}</h1>
+                        <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-2 shadow-sm">
+                            <span class="text-sm font-extrabold text-gray-800">موثوق من أكثر من 20 ألف عميل</span>
+                            <span dir="ltr" aria-label="5 من 5 نجوم" class="text-lg tracking-[2px] text-amber-500 drop-shadow-sm">★★★★★</span>
+                        </div>
                         <div class="border-b border-gray-100 pb-5">
                             <p class="text-3xl font-black text-[#b88719]"><span class="text-base font-bold">جنيه</span> ${formatProductPrice(product.price)}</p>
                             <p class="mt-1 text-xs text-gray-400">السعر شامل تفاصيل المنتج الموضحة</p>
                         </div>
 
                         <div class="space-y-3">
-                            <button id="customize-product" type="button" class="amber w-full rounded-xl p-4 font-extrabold text-base shadow-md transition hover:brightness-105">
+                            <button id="buy-now-product" type="button" class="w-full rounded-xl bg-gradient-to-l from-[#e8a52b] to-[#f5cf62] p-4 font-extrabold text-base text-gray-950 shadow-lg transition hover:brightness-105 active:scale-[.99]">
+                                <span>⚡</span> اشترِ الآن — أكمل طلبك
+                            </button>
+                            <button id="customize-product" type="button" class="w-full rounded-xl border border-gray-300 bg-white p-3.5 font-extrabold text-sm text-gray-800 transition hover:border-amber-400 hover:bg-amber-50">
                                 <span>🛒</span> أضف إلى السلة
                             </button>
-                            <button id="buy-now-product" type="button" class="w-full rounded-xl border border-gray-300 bg-[#272b2f] p-4 font-extrabold text-white transition hover:bg-black">
-                                اشترِ الآن
-                            </button>
-                            <p class="text-xs text-gray-500 leading-6">اختر نوع التنجيد والألوان والكمية داخل نافذة التخصيص، ثم أكمل طلبك.</p>
+                            <p class="text-xs text-gray-500 leading-6">اختار التنجيد والألوان والكمية، وشوف إجمالي السعر قبل تأكيد الطلب.</p>
                         </div>
 
                         <div class="border-t border-gray-100 pt-2">
