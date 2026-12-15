@@ -1643,7 +1643,7 @@ if (
                     const status = String(order.status || 'New').trim().toLowerCase();
                     if (status === 'cancelled' || status === 'canceled') continue;
                     const name = String(order.customer_name || '').trim();
-                    const phoneDigits = String(order.phone || '').replace(/\\D/g, '');
+                    const phoneDigits = String(order.phone || '').replace(/\D/g, '');
                     const key = phoneDigits || name.toLocaleLowerCase('ar');
                     if (!key || !name) continue;
                     const current = customers.get(key) || {
