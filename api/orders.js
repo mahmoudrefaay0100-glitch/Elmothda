@@ -281,8 +281,17 @@ module.exports = async function handler(req, res) {
                     : []
             });
 
-            const checkoutUrl = 'https://accept.paymob.com/unifiedcheckout/?publicKey=' +
+            const checkoutUrl = 'https://eg.checkout.paymob.com/?publicKey=' +
                 encodeURIComponent(publicKey) + '&clientSecret=' + encodeURIComponent(paymobData.client_secret);
+            console.info('PAYMOB CHECKOUT REDIRECT:', {
+                checkoutHost: 'eg.checkout.paymob.com',
+                publicKeyPrefix: String(publicKey).slice(0, 8),
+                secretKeyMode: /^sk_live/i.test(secretKey) ? 'live' : (/^sk_test/i.test(secretKey) ? 'test' : 'unknown'),
+                intentionMode: Array.isArray(paymobData.payment_methods)
+                    ? (paymobData.payment_methods.some(method => method.live === true) ? 'live' : 'test')
+                    : 'unknown',
+                hasClientSecret: Boolean(paymobData.client_secret)
+            });
             return res.status(200).json({
                 success: true,
                 checkout_url: checkoutUrl,
