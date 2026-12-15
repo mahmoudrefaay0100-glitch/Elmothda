@@ -6985,7 +6985,7 @@ remainingAmount:
             const paymentData = await paymentResponse.json().catch(() => ({}));
 
             if (!paymentResponse.ok || !paymentData.success || !paymentData.checkout_url) {
-                throw new Error(paymentData.error || 'تعذر تجهيز بوابة الدفع. الطلب محفوظ ويمكن إعادة المحاولة.');
+                throw new Error(paymentData.error || 'تعذر تجهيز بوابة الدفع. الطلب محفوظ؛ لا تعِد إرسال الطلب حتى لا يتكرر.');
             }
 
             // الانتقال فور استلام رابط الدفع؛ لا ننتظر أي عمليات إضافية.
