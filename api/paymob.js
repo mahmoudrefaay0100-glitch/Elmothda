@@ -176,7 +176,7 @@ async function createCheckout(req, res) {
         console.error('PAYMOB INTENTION TIMEOUT/NETWORK ERROR:', error && error.name);
         return json(res, 504, {
             success: false,
-            error: 'بوابة الدفع اتأخرت في الرد. الطلب محفوظ؛ اضغط إعادة المحاولة بعد لحظات.'
+            error: 'بوابة الدفع اتأخرت في الرد. الطلب محفوظ؛ لا تعِد إرسال الطلب حتى لا يتكرر.'
         });
     }
     const paymobRaw = await paymobResponse.text();
