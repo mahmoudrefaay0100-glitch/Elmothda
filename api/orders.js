@@ -101,6 +101,8 @@ module.exports = async function handler(req, res) {
             const orderReference = String(
                 transaction.order?.merchant_order_id ||
                 transaction.merchant_order_id ||
+                transaction.extras?.merchant_order_id ||
+                transaction.payment_key_claims?.extra?.merchant_order_id ||
                 transaction.payment_key_claims?.extra?.order_id || ''
             ).trim();
 
@@ -228,6 +230,7 @@ module.exports = async function handler(req, res) {
                     floor: 'NA', state
                 },
                 special_reference: String(order.id),
+                extras: { merchant_order_id: String(order.id) },
                 expiration: 3600,
                 notification_url: siteUrl + '/api/orders?action=callback',
                 redirection_url: siteUrl + '/thank-you.html?payment=paymob&order=' +
@@ -263,6 +266,20 @@ module.exports = async function handler(req, res) {
                     error: 'بوابة Paymob لم تتمكن من إنشاء عملية الدفع. راجع إعدادات Integration ID ومفاتيح Test.'
                 });
             }
+
+            console.info('PAYMOB INTENTION CREATED:', {
+                intentionId: paymobData.id || null,
+                integrationId,
+                amountCents,
+                paymentMethods: Array.isArray(paymobData.payment_methods)
+                    ? paymobData.payment_methods.map(method => ({
+                        integrationId: method.integration_id,
+                        methodType: method.method_type,
+                        currency: method.currency,
+                        live: method.live
+                    }))
+                    : []
+            });
 
             const checkoutUrl = 'https://accept.paymob.com/unifiedcheckout/?publicKey=' +
                 encodeURIComponent(publicKey) + '&clientSecret=' + encodeURIComponent(paymobData.client_secret);
