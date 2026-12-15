@@ -161,14 +161,24 @@ async function createCheckout(req, res) {
         redirection_url: getSiteUrl() + '/thank-you.html?payment=paymob&order=' + encodeURIComponent(String(order.order_number || order.id))
     };
 
-    const paymobResponse = await fetch(PAYMOB_BASE_URL + '/v1/intention/', {
-        method: 'POST',
-        headers: {
-            Authorization: 'Token ' + secretKey,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-    });
+    let paymobResponse;
+    try {
+        paymobResponse = await fetch(PAYMOB_BASE_URL + '/v1/intention/', {
+            method: 'POST',
+            headers: {
+                Authorization: 'Token ' + secretKey,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(6500)
+        });
+    } catch (error) {
+        console.error('PAYMOB INTENTION TIMEOUT/NETWORK ERROR:', error && error.name);
+        return json(res, 504, {
+            success: false,
+            error: 'بوابة الدفع اتأخرت في الرد. الطلب محفوظ؛ اضغط إعادة المحاولة بعد لحظات.'
+        });
+    }
     const paymobRaw = await paymobResponse.text();
     let paymobData = null;
     try { paymobData = paymobRaw ? JSON.parse(paymobRaw) : null; } catch (error) { paymobData = null; }
