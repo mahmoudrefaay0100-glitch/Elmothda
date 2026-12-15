@@ -24,6 +24,263 @@ module.exports = async function handler(req, res) {
             'Content-Type': 'application/json'
         };
 
+        // =====================================================
+        // Paymob checkout + callback (kept inside orders API to
+        // stay within Vercel Hobby's 12-function deployment limit)
+        // =====================================================
+        async function paymobSupabaseRequest(path, options = {}) {
+            const response = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+                ...options,
+                headers: {
+                    ...supabaseHeaders,
+                    ...(options.headers || {})
+                },
+                cache: 'no-store'
+            });
+            const raw = await response.text();
+            let data = null;
+            try { data = raw ? JSON.parse(raw) : null; } catch (_) {}
+            return { response, data, raw };
+        }
+
+        function paymobBoolText(value) {
+            return value === true ? 'true' : value === false ? 'false' : String(value == null ? '' : value);
+        }
+
+        function paymobNormalizePhone(value) {
+            let digits = String(value || '').replace(/\D/g, '');
+            if (digits.startsWith('00')) digits = digits.slice(2);
+            if (digits.startsWith('0')) digits = '20' + digits.slice(1);
+            else if (digits && !digits.startsWith('20')) digits = '20' + digits;
+            return /^\d{10,15}$/.test(digits) ? '+' + digits : '';
+        }
+
+        function paymobHmacValue(transaction) {
+            const source = transaction.source_data || {};
+            const order = transaction.order || {};
+            return [
+                transaction.amount_cents, transaction.created_at, transaction.currency,
+                paymobBoolText(transaction.error_occured), paymobBoolText(transaction.has_parent_transaction),
+                transaction.id, transaction.integration_id, paymobBoolText(transaction.is_3d_secure),
+                paymobBoolText(transaction.is_auth), paymobBoolText(transaction.is_capture),
+                paymobBoolText(transaction.is_refunded), paymobBoolText(transaction.is_standalone_payment),
+                paymobBoolText(transaction.is_voided), order.id, transaction.owner,
+                paymobBoolText(transaction.pending), source.pan, source.sub_type, source.type,
+                paymobBoolText(transaction.success)
+            ].map(value => String(value == null ? '' : value)).join('');
+        }
+
+        function paymobVerifyHmac(transaction, suppliedHmac) {
+            const secret = process.env.PAYMOB_HMAC_SECRET;
+            if (!transaction || !suppliedHmac || !secret) return false;
+            const expected = crypto.createHmac('sha512', secret).update(paymobHmacValue(transaction)).digest();
+            let supplied;
+            try { supplied = Buffer.from(String(suppliedHmac), 'hex'); } catch (_) { return false; }
+            return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+        }
+
+        async function handlePaymobCallback() {
+            const transaction = req.body && req.body.obj;
+            const suppliedHmac = String(req.query?.hmac || req.body?.hmac || '').trim();
+            const integrationId = Number(process.env.PAYMOB_INTEGRATION_ID || 5947504);
+
+            if (!paymobVerifyHmac(transaction, suppliedHmac)) {
+                console.warn('PAYMOB CALLBACK REJECTED: invalid HMAC');
+                return res.status(401).json({ success: false, error: 'Invalid HMAC' });
+            }
+
+            if (
+                Number(transaction.integration_id) !== integrationId ||
+                String(transaction.currency || '').toUpperCase() !== 'EGP' ||
+                transaction.success !== true || transaction.pending !== false ||
+                transaction.error_occured === true || transaction.is_refunded === true
+            ) {
+                return res.status(200).json({ success: true, ignored: true });
+            }
+
+            const orderReference = String(
+                transaction.order?.merchant_order_id ||
+                transaction.merchant_order_id ||
+                transaction.payment_key_claims?.extra?.order_id || ''
+            ).trim();
+
+            if (!orderReference) {
+                console.error('PAYMOB CALLBACK MISSING MERCHANT ORDER REFERENCE:', transaction.id);
+                return res.status(400).json({ success: false, error: 'Missing order reference' });
+            }
+
+            const found = await paymobSupabaseRequest(
+                'orders?id=eq.' + encodeURIComponent(orderReference) +
+                '&select=id,total,payment_status,status&limit=1'
+            );
+            if (!found.response.ok || !Array.isArray(found.data) || !found.data[0]) {
+                console.error('PAYMOB CALLBACK ORDER NOT FOUND:', orderReference);
+                return res.status(404).json({ success: false, error: 'Order not found' });
+            }
+
+            const order = found.data[0];
+            const expectedCents = Math.round(Number(order.total) * 100);
+            if (!Number.isSafeInteger(expectedCents) || expectedCents <= 0 ||
+                Number(transaction.amount_cents) !== expectedCents) {
+                console.error('PAYMOB CALLBACK AMOUNT MISMATCH:', {
+                    orderId: order.id, expectedCents, receivedCents: transaction.amount_cents
+                });
+                return res.status(409).json({ success: false, error: 'Amount mismatch' });
+            }
+
+            if (String(order.payment_status || '').toLowerCase() === 'paid') {
+                return res.status(200).json({ success: true, duplicate: true });
+            }
+            if (String(order.status || '').toLowerCase() === 'cancelled') {
+                return res.status(200).json({ success: true, ignored: true });
+            }
+
+            const updated = await paymobSupabaseRequest(
+                'orders?id=eq.' + encodeURIComponent(order.id) +
+                '&payment_status=eq.Pending&status=not.eq.Cancelled',
+                {
+                    method: 'PATCH',
+                    headers: { Prefer: 'return=representation' },
+                    body: JSON.stringify({ payment_status: 'Paid' })
+                }
+            );
+            if (!updated.response.ok) {
+                console.error('PAYMOB ORDER PAYMENT UPDATE FAILED:', updated.response.status, updated.data || updated.raw);
+                return res.status(500).json({ success: false, error: 'Could not update order payment' });
+            }
+            return res.status(200).json({
+                success: true,
+                updated: Array.isArray(updated.data) && updated.data.length > 0
+            });
+        }
+
+        async function handlePaymobCheckout() {
+            const secretKey = process.env.PAYMOB_SECRET_KEY;
+            const publicKey = process.env.PAYMOB_PUBLIC_KEY;
+            const integrationId = Number(process.env.PAYMOB_INTEGRATION_ID || 5947504);
+            if (!secretKey || !publicKey || !process.env.PAYMOB_HMAC_SECRET ||
+                !Number.isInteger(integrationId) || integrationId <= 0) {
+                return res.status(503).json({
+                    success: false,
+                    error: 'إعدادات Paymob غير مكتملة على الخادم. أضف مفاتيح Paymob في Vercel.'
+                });
+            }
+
+            const orderId = String(req.body?.order_id || '').trim();
+            if (!orderId || orderId.length > 100) {
+                return res.status(400).json({ success: false, error: 'رقم الطلب غير صالح.' });
+            }
+
+            const found = await paymobSupabaseRequest(
+                'orders?id=eq.' + encodeURIComponent(orderId) + '&select=*&limit=1'
+            );
+            if (!found.response.ok || !Array.isArray(found.data)) {
+                console.error('PAYMOB ORDER LOOKUP FAILED:', found.response.status, found.data || found.raw);
+                return res.status(502).json({ success: false, error: 'تعذر قراءة الطلب من قاعدة البيانات.' });
+            }
+            const order = found.data[0];
+            if (!order) return res.status(404).json({ success: false, error: 'لم يتم العثور على الطلب.' });
+
+            const method = String(order.payment_method || '').toLowerCase();
+            if (!method.includes('visa') && !method.includes('mastercard') && !method.includes('card')) {
+                return res.status(409).json({ success: false, error: 'هذا الطلب غير محدد للدفع بالبطاقة.' });
+            }
+            if (String(order.status || '').toLowerCase() === 'cancelled') {
+                return res.status(409).json({ success: false, error: 'لا يمكن دفع طلب ملغي.' });
+            }
+            if (String(order.payment_status || '').toLowerCase() === 'paid') {
+                return res.status(409).json({ success: false, error: 'هذا الطلب مدفوع بالفعل.' });
+            }
+
+            const amount = Number(order.total);
+            const amountCents = Math.round(amount * 100);
+            if (!Number.isFinite(amount) || amount <= 0 ||
+                !Number.isSafeInteger(amountCents) || amountCents <= 0) {
+                return res.status(400).json({ success: false, error: 'قيمة الطلب غير صالحة للدفع.' });
+            }
+
+            const customerName = String(order.customer_name || 'عميل المتحدة').trim();
+            const nameParts = customerName.split(/\s+/).filter(Boolean);
+            const phone = paymobNormalizePhone(order.phone || order.customer_phone);
+            if (!phone) return res.status(400).json({ success: false, error: 'رقم هاتف العميل غير صالح لبوابة الدفع.' });
+
+            const firstName = (nameParts.shift() || 'Customer').slice(0, 50);
+            const lastName = (nameParts.join(' ') || 'United').slice(0, 50);
+            const address = String(order.address || 'عنوان العميل').slice(0, 100);
+            const city = String(order.city || order.governorate || 'Egypt').slice(0, 50);
+            const state = String(order.governorate || 'Egypt').slice(0, 50);
+            const siteUrl = String(process.env.SITE_URL || 'https://elmothdafurniture.com').trim().replace(/\/+$/, '');
+
+            const payload = {
+                amount: amountCents,
+                currency: 'EGP',
+                payment_methods: [integrationId],
+                items: [{
+                    name: 'طلب المتحدة ' + String(order.order_number || order.id).slice(0, 80),
+                    amount: amountCents,
+                    description: 'طلب أثاث من المتحدة للرتان والأثاث',
+                    quantity: 1
+                }],
+                billing_data: {
+                    apartment: 'NA', first_name: firstName, last_name: lastName,
+                    street: address, building: 'NA', phone_number: phone,
+                    city, country: 'EGY', email: 'orders@elmothdafurniture.com',
+                    floor: 'NA', state
+                },
+                special_reference: String(order.id),
+                expiration: 3600,
+                notification_url: siteUrl + '/api/orders?action=callback',
+                redirection_url: siteUrl + '/thank-you.html?payment=paymob&order=' +
+                    encodeURIComponent(String(order.order_number || order.id))
+            };
+
+            let paymobResponse;
+            try {
+                paymobResponse = await fetch('https://accept.paymob.com/v1/intention/', {
+                    method: 'POST',
+                    headers: {
+                        Authorization: 'Token ' + secretKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload),
+                    signal: AbortSignal.timeout(6500)
+                });
+            } catch (error) {
+                console.error('PAYMOB INTENTION TIMEOUT/NETWORK ERROR:', error && error.name);
+                return res.status(504).json({
+                    success: false,
+                    error: 'بوابة الدفع اتأخرت في الرد. الطلب محفوظ؛ لا تعِد إرسال الطلب حتى لا يتكرر.'
+                });
+            }
+
+            const paymobRaw = await paymobResponse.text();
+            let paymobData = null;
+            try { paymobData = paymobRaw ? JSON.parse(paymobRaw) : null; } catch (_) {}
+            if (!paymobResponse.ok || !paymobData || !paymobData.client_secret) {
+                console.error('PAYMOB INTENTION ERROR:', paymobResponse.status, paymobData || paymobRaw);
+                return res.status(502).json({
+                    success: false,
+                    error: 'بوابة Paymob لم تتمكن من إنشاء عملية الدفع. راجع إعدادات Integration ID ومفاتيح Test.'
+                });
+            }
+
+            const checkoutUrl = 'https://accept.paymob.com/unifiedcheckout/?publicKey=' +
+                encodeURIComponent(publicKey) + '&clientSecret=' + encodeURIComponent(paymobData.client_secret);
+            return res.status(200).json({
+                success: true,
+                checkout_url: checkoutUrl,
+                intention_id: paymobData.id || null
+            });
+        }
+
+        const paymobAction = String(req.query?.action || '');
+        if (req.method === 'POST' && paymobAction === 'callback') {
+            return await handlePaymobCallback();
+        }
+        if (req.method === 'POST' && paymobAction === 'paymob') {
+            return await handlePaymobCheckout();
+        }
+
         const authHeader =
             req.headers.authorization ||
             req.headers.Authorization ||
