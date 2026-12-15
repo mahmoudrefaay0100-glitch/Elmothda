@@ -2936,14 +2936,16 @@ function getActivePublicOffers() {
  const container = document.getElementById('best-sellers-grid');
  const section = document.getElementById('best-sellers-section');
  if (!container || !section) return;
- const products = (Array.isArray(appState.products) ? appState.products : []).filter(p => p.visible !== false && p.featured === true);
- section.classList.toggle('hidden', products.length === 0);
- container.innerHTML = products.map(p => {
+ const visibleProducts = (Array.isArray(appState.products) ? appState.products : []).filter(p => p.visible !== false);
+ const featuredProducts = visibleProducts.filter(p => p.featured === true);
+ const products = (featuredProducts.length ? featuredProducts : visibleProducts).slice(0, 4);
+ section.classList.remove('hidden');
+ container.innerHTML = products.length ? products.map(p => {
   const image = p.images?.[0] || p.image_url || 'https://placehold.co/600x450';
   const title = p.title || p.name || 'منتج من المتحدة';
   const price = Number(p.price) || 0;
   return '<article class="product-card bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden flex flex-col justify-between"><div><div class="relative h-36 sm:h-52 bg-neutral-950 overflow-hidden group"><img src="' + image + '" alt="' + title + '" loading="lazy" onclick="window.location.href=\'/product.html?id=' + encodeURIComponent(p.id) + '\'" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 cursor-pointer"><span class="absolute top-3 right-3 wine-gradient text-white text-[10px] font-extrabold px-2.5 py-1 rounded-md shadow"><i class="fas fa-fire ml-1"></i> الأكثر مبيعًا</span></div><div class="p-2 sm:p-4 space-y-2"><h4 class="text-xs sm:text-sm font-bold text-white line-clamp-1">' + title + '</h4><p class="text-xs text-gray-400 line-clamp-2 leading-relaxed">' + (p.description || '') + '</p><div class="pt-2"><span class="text-sm sm:text-base font-extrabold gold-gradient-text">' + price.toLocaleString('ar-EG') + ' ج.م</span></div></div></div><div class="p-2 sm:p-4 pt-0"><button onclick="openCustomizerModal(\'' + p.id + '\')" class="w-full amber-gradient hover:opacity-90 text-black font-extrabold py-2 sm:py-2.5 rounded-xl transition text-[10px] sm:text-xs">تخصيص وإضافة للسلة</button></div></article>';
- }).join('');
+ }).join('') : '<div class="col-span-full rounded-2xl border border-neutral-800 bg-neutral-900 p-6 text-center text-gray-300">قريبًا نعرض لكم المنتجات المميزة من المتحدة.</div>';
 }
 
 async function loadGiftBoard() {
