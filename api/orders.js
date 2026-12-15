@@ -1626,6 +1626,62 @@ if (
 
 
         // =====================================================
+        // لوحة الهدايا العامة: تجميع مشتريات العملاء دون كشف أرقامهم
+        // =====================================================
+        if (req.method === 'GET' && String(req.query?.board || '') === 'gift') {
+            try {
+                const boardResult = await getSupabaseJson(
+                    `${SUPABASE_URL}/rest/v1/orders?select=customer_name,phone,total,status,created_at&order=created_at.desc&limit=1000`
+                );
+                if (!boardResult.response.ok || !Array.isArray(boardResult.data)) {
+                    console.error('GIFT BOARD ORDERS ERROR:', boardResult.response.status, boardResult.data || boardResult.text);
+                    return res.status(502).json({ success: false, error: 'تعذر تحميل لوحة الهدايا.' });
+                }
+
+                const customers = new Map();
+                for (const order of boardResult.data) {
+                    const status = String(order.status || 'New').trim().toLowerCase();
+                    if (status === 'cancelled' || status === 'canceled') continue;
+                    const name = String(order.customer_name || '').trim();
+                    const phoneDigits = String(order.phone || '').replace(/\\D/g, '');
+                    const key = phoneDigits || name.toLocaleLowerCase('ar');
+                    if (!key || !name) continue;
+                    const current = customers.get(key) || {
+                        name, totalOrders: 0, totalSpent: 0, lastOrderAt: null
+                    };
+                    current.totalOrders += 1;
+                    current.totalSpent += Math.max(0, Number(order.total) || 0);
+                    if (!current.lastOrderAt || String(order.created_at || '') > current.lastOrderAt) {
+                        current.lastOrderAt = order.created_at || null;
+                    }
+                    customers.set(key, current);
+                }
+
+                const leaderboard = Array.from(customers.values())
+                    .sort((a, b) => b.totalSpent - a.totalSpent || b.totalOrders - a.totalOrders)
+                    .slice(0, 10)
+                    .map((customer, index) => {
+                        const parts = customer.name.split(/\\s+/).filter(Boolean);
+                        const publicName = parts.length > 1
+                            ? parts[0] + ' ' + parts[1].charAt(0) + '.'
+                            : parts[0];
+                        return {
+                            rank: index + 1,
+                            name: publicName,
+                            totalOrders: customer.totalOrders,
+                            totalSpent: Math.round(customer.totalSpent * 100) / 100
+                        };
+                    });
+
+                res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=120');
+                return res.status(200).json({ success: true, customers: leaderboard, updatedAt: new Date().toISOString() });
+            } catch (error) {
+                console.error('GIFT BOARD ERROR:', error?.message || error);
+                return res.status(500).json({ success: false, error: 'حدث خطأ أثناء تجهيز لوحة الهدايا.' });
+            }
+        }
+
+        // =====================================================
         // تتبع الطلبات العامة
         // =====================================================
 
