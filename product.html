@@ -21,8 +21,8 @@
 
         body {
             margin: 0;
-            background: #111;
-            color: #fff;
+            background: #f7f7f7;
+            color: #202124;
             font-family: Tahoma, Arial, sans-serif;
         }
 
@@ -32,7 +32,7 @@
         }
 
         .gold {
-            color: #D4AF37;
+            color: #b88719;
         }
 
         .wine {
@@ -40,14 +40,60 @@
         }
 
         .amber {
-            background: #E87A18;
-            color: #111;
+            background: linear-gradient(100deg,#e9a52c,#f4c64e);
+            color: #171717;
         }
 
         .product-thumb {
-            width: 85px;
-            height: 85px;
+            width: 76px;
+            height: 76px;
             flex: 0 0 auto;
+        }
+
+        .product-page-shell {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 26px 22px 56px;
+        }
+
+        .product-panel {
+            background: #fff;
+            border: 1px solid #e8e8e8;
+            border-radius: 20px;
+            box-shadow: 0 8px 28px rgba(0,0,0,.045);
+        }
+
+        .product-faq {
+            border-bottom: 1px solid #ececec;
+        }
+
+        .product-faq summary {
+            cursor: pointer;
+            list-style: none;
+            padding: 17px 2px;
+            font-weight: 700;
+            color: #343434;
+        }
+
+        .product-faq summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .product-faq summary::after {
+            content: '+';
+            float: left;
+            color: #b88719;
+            font-size: 21px;
+            line-height: 1;
+        }
+
+        .product-faq[open] summary::after {
+            content: '−';
+        }
+
+        @media (max-width: 767px) {
+            .product-page-shell { padding: 14px 12px 40px; }
+            .product-thumb { width: 58px; height: 58px; }
         }
 
         #customizer-overlay {
@@ -114,22 +160,19 @@
 <body>
 
     <!-- رأس الصفحة -->
-    <header class="border-b border-neutral-800 p-4">
-        <a href="/" class="font-bold text-lg">
-            المتحدة للرتان والأثاث
-        </a>
+    <header class="border-b border-gray-200 bg-white p-4 shadow-sm">
+        <div class="mx-auto flex max-w-7xl items-center justify-between">
+            <a href="/" class="font-extrabold text-lg text-[#8B1E2B]">
+                المتحدة للرتان والأثاث
+            </a>
+            <a href="/" class="rounded-xl bg-gray-100 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-200">
+                العودة للمتجر
+            </a>
+        </div>
     </header>
 
     <!-- محتوى المنتج -->
-    <main class="max-w-5xl mx-auto p-4 md:p-8">
-
-        <a
-            href="/"
-            class="inline-flex items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-5 py-3 text-sm font-bold text-white hover:border-amber-500 transition"
-        >
-            <span>→</span>
-            <span>العودة للمتجر</span>
-        </a>
+    <main class="product-page-shell">
 
         <div
             id="product-details"
@@ -649,135 +692,78 @@
             container.className = 'mt-6';
 
             container.innerHTML = `
-                <div class="grid md:grid-cols-2 gap-8 items-start text-right">
+                <div class="grid md:grid-cols-2 gap-7 lg:gap-10 items-start text-right">
 
-                    <!-- الصور -->
-                    <div>
-                        <div class="rounded-2xl overflow-hidden border border-neutral-800 bg-neutral-900">
-                            <img
-                                id="product-main-image"
-                                src="${safe(product.image)}"
-                                alt="${safe(product.title)}"
-                                class="w-full object-cover cursor-zoom-in"
-                                style="max-height:600px; min-height:250px"
-                                title="اضغط لعرض الصورة بالحجم الكامل"
-                            >
+                    <!-- معرض صور المنتج -->
+                    <div class="product-panel p-3 md:p-5">
+                        <div class="flex flex-row-reverse items-start gap-3 md:gap-4" dir="ltr">
+                            ${
+                                product.images.length > 1
+                                    ? `
+                                        <div id="product-image-thumbnails" class="flex w-[58px] md:w-[76px] shrink-0 flex-col gap-2">
+                                            ${product.images.map(function(image, index) {
+                                                return `
+                                                    <button type="button"
+                                                        class="product-thumb !w-full !h-[58px] md:!h-[76px] overflow-hidden rounded-lg border-2 ${index === 0 ? 'border-[#d4a63b]' : 'border-gray-200'}"
+                                                        onclick="selectProductImage(${index})"
+                                                        aria-label="عرض الصورة ${index + 1}"
+                                                        aria-pressed="${index === 0}">
+                                                        <img src="${safe(image)}" alt="${safe(product.title)} - ${index + 1}" loading="lazy" class="h-full w-full object-cover">
+                                                    </button>
+                                                `;
+                                            }).join('')}
+                                        </div>
+                                    `
+                                    : ''
+                            }
+                            <div class="min-w-0 flex-1 overflow-hidden rounded-xl border border-gray-100 bg-[#fafafa]">
+                                <img id="product-main-image" src="${safe(product.image)}" alt="${safe(product.title)}"
+                                    class="w-full object-contain cursor-zoom-in"
+                                    style="height:clamp(280px,48vw,570px);"
+                                    title="اضغط لعرض الصورة بالحجم الكامل">
+                            </div>
                         </div>
-
-                        ${
-                            product.images.length
-                                ? `
-                                    <div
-                                        id="product-image-thumbnails"
-                                        class="flex flex-wrap gap-3 mt-4 justify-start"
-                                    >
-                                        ${product.images.map(function(image, index) {
-                                            return `
-                                                <button
-                                                    type="button"
-                                                    class="product-thumb overflow-hidden rounded-xl border-2 ${
-                                                        index === 0
-                                                            ? 'border-amber-500'
-                                                            : 'border-neutral-700'
-                                                    }"
-                                                    onclick="selectProductImage(${index})"
-                                                    aria-label="عرض الصورة ${index + 1}"
-                                                    aria-pressed="${index === 0}"
-                                                >
-                                                    <img
-                                                        src="${safe(image)}"
-                                                        alt="${safe(product.title)} - ${index + 1}"
-                                                        loading="lazy"
-                                                        class="w-full h-full object-cover"
-                                                    >
-                                                </button>
-                                            `;
-                                        }).join('')}
-                                    </div>
-                                `
-                                : ''
-                        }
+                        <p class="mt-3 text-center text-xs text-gray-400">اضغط على أي صورة مصغرة لعرضها بالحجم الكامل</p>
                     </div>
 
-                    <!-- تفاصيل المنتج -->
-                    <section class="space-y-5">
+                    <!-- معلومات وطلب المنتج -->
+                    <section class="product-panel p-5 md:p-7 space-y-5">
+                        ${product.category ? `<p class="inline-flex rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-[#a47716]">${safe(product.category)}</p>` : ''}
+                        <h1 class="text-2xl md:text-3xl font-extrabold leading-relaxed text-gray-900">${safe(product.title)}</h1>
+                        <div class="border-b border-gray-100 pb-5">
+                            <p class="text-3xl font-black text-[#b88719]"><span class="text-base font-bold">جنيه</span> ${formatProductPrice(product.price)}</p>
+                            <p class="mt-1 text-xs text-gray-400">السعر شامل تفاصيل المنتج الموضحة</p>
+                        </div>
 
-                        ${
-                            product.category
-                                ? `
-                                    <p class="text-sm gold">
-                                        ${safe(product.category)}
-                                    </p>
-                                `
-                                : ''
-                        }
+                        <div class="space-y-3">
+                            <button id="customize-product" type="button" class="amber w-full rounded-xl p-4 font-extrabold text-base shadow-md transition hover:brightness-105">
+                                <span>🛒</span> أضف إلى السلة
+                            </button>
+                            <button id="buy-now-product" type="button" class="w-full rounded-xl border border-gray-300 bg-[#272b2f] p-4 font-extrabold text-white transition hover:bg-black">
+                                اشترِ الآن
+                            </button>
+                            <p class="text-xs text-gray-500 leading-6">اختر نوع التنجيد والألوان والكمية داخل نافذة التخصيص، ثم أكمل طلبك.</p>
+                        </div>
 
-                        <h1 class="text-2xl md:text-3xl font-bold">
-                            ${safe(product.title)}
-                        </h1>
-
-                        <p class="text-2xl font-extrabold gold">
-                            ${formatProductPrice(product.price)} ج.م
-                        </p>
-
-                        ${
-                            product.description
-                                ? `
-                                    <div>
-                                        <h2 class="font-bold mb-2">
-                                            وصف المنتج
-                                        </h2>
-
-                                        <p class="text-gray-300 leading-8 whitespace-pre-line">${safe(product.description)}</p>
-                                    </div>
-                                `
-                                : ''
-                        }
-
-                        ${
-                            product.dimensions
-                                ? `
-                                    <div>
-                                        <h2 class="font-bold mb-2">
-                                            المقاسات
-                                        </h2>
-
-                                        <p class="text-gray-300 leading-8 whitespace-pre-line">
-                                            ${safe(product.dimensions)}
-                                        </p>
-                                    </div>
-                                `
-                                : ''
-                        }
-
-                        ${
-                            product.specifications
-                                ? `
-                                    <div>
-                                        <h2 class="font-bold mb-2">
-                                            المواصفات
-                                        </h2>
-
-                                        <p class="text-gray-300 leading-8 whitespace-pre-line">${safe(product.specifications)}</p>
-                                    </div>
-                                `
-                                : ''
-                        }
-
-                      
-<button
-    id="customize-product"
-    type="button"
-    class="amber w-full rounded-xl p-4 font-extrabold transition hover:opacity-90"
->
-    تخصيص وإتمام الطلب
-</button>
-
-<p class="text-xs text-gray-500 leading-6">
-    اختر نوع التنجيد والألوان والكمية، ثم انتقل مباشرة إلى إتمام الشراء.
-</p>
-
-
+                        <div class="border-t border-gray-100 pt-2">
+                            <h2 class="mb-2 text-lg font-extrabold text-gray-800">الوصف والتفاصيل</h2>
+                            ${
+                                product.description
+                                    ? `<details class="product-faq" open><summary>وصف المنتج</summary><p class="pb-4 text-sm leading-8 text-gray-600 whitespace-pre-line">${safe(product.description)}</p></details>`
+                                    : ''
+                            }
+                            ${
+                                product.dimensions
+                                    ? `<details class="product-faq"><summary>المقاسات والأبعاد</summary><p class="pb-4 text-sm leading-8 text-gray-600 whitespace-pre-line">${safe(product.dimensions)}</p></details>`
+                                    : ''
+                            }
+                            ${
+                                product.specifications
+                                    ? `<details class="product-faq"><summary>المواصفات والخامات</summary><p class="pb-4 text-sm leading-8 text-gray-600 whitespace-pre-line">${safe(product.specifications)}</p></details>`
+                                    : ''
+                            }
+                            ${!product.description && !product.dimensions && !product.specifications ? '<p class="py-3 text-sm text-gray-500">تواصل معنا لمعرفة تفاصيل ومواصفات المنتج.</p>' : ''}
+                        </div>
                     </section>
                 </div>
             `;
@@ -817,6 +803,13 @@
                 }
             );
 
+            const buyNowButton = document.getElementById('buy-now-product');
+            if (buyNowButton) {
+                buyNowButton.addEventListener('click', function() {
+                    openCustomizerOnProductPage(product);
+                });
+            }
+
 
             // =================================================
             // باقي المنتجات
@@ -840,14 +833,14 @@
                 container.insertAdjacentHTML(
                     'beforeend',
                     `
-                        <section class="mt-14 border-t border-neutral-800 pt-8">
+                        <section class="mt-14 border-t border-gray-200 pt-8">
 
                             <div class="mb-6">
-                                <h2 class="text-2xl font-extrabold text-white">
+                                <h2 class="text-2xl font-extrabold text-gray-900">
                                     اكتشف باقي منتجاتنا
                                 </h2>
 
-                                <p class="mt-2 text-sm text-gray-400">
+                                <p class="mt-2 text-sm text-gray-500">
                                     اختار من تشكيلتنا المتنوعة من أثاث الرتان والأثاث الخارجي
                                 </p>
                             </div>
@@ -873,9 +866,9 @@
                                     return `
                                         <a
                                             href="/product.html?id=${encodeURIComponent(otherProduct.id)}"
-                                            class="block overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 hover:border-amber-500 transition"
+                                            class="block overflow-hidden rounded-2xl border border-gray-200 bg-white hover:border-amber-500 transition shadow-sm"
                                         >
-                                            <div class="h-36 sm:h-48 overflow-hidden bg-neutral-950">
+                                            <div class="h-36 sm:h-48 overflow-hidden bg-gray-50">
                                                 <img
                                                     src="${safe(otherImage)}"
                                                     alt="${safe(otherTitle)}"
@@ -885,7 +878,7 @@
                                             </div>
 
                                             <div class="p-3">
-                                                <h3 class="text-sm font-bold text-white">
+                                                <h3 class="text-sm font-bold text-gray-900">
                                                     ${safe(otherTitle)}
                                                 </h3>
 
