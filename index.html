@@ -390,7 +390,7 @@
         </section>
 <!-- BEST SELLERS SECTION -->
 <section id="best-sellers-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-b border-neutral-800">
-<div class="mb-6"><span class="text-brand-amber text-xs font-bold">اختيارات المتحدة</span><h3 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-2"><i class="fas fa-fire text-brand-amber"></i> الأكثر مبيعًا</h3><p class="text-xs sm:text-sm text-gray-400 mt-1">تعرّف على المنتجات المختارة من المتحدة للرتان والأثاث</p></div>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4"><div><span class="text-brand-amber text-xs font-bold">اختيارات المتحدة</span><h3 id="best-sellers-heading" class="text-2xl sm:text-3xl font-black text-white flex items-center gap-2"><i class="fas fa-fire text-brand-amber"></i> الأكثر مبيعًا</h3><p class="text-xs sm:text-sm text-gray-400 mt-1">تعرّف على المنتجات المختارة من المتحدة للرتان والأثاث</p></div><div class="relative"><select id="best-sellers-mode" onchange="changeBestSellersMode(this.value)" class="bg-neutral-900 border border-brand-amber/50 text-white font-bold text-sm rounded-xl px-4 py-3 pr-4 focus:outline-none focus:border-brand-amber"><option value="featured">الأكثر مبيعًا</option><option value="distinguished">الأكثر تميزًا</option><option value="popular">الأكثر شعبية</option></select></div></div>
 <div id="best-sellers-grid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6"></div>
 </section>
 
@@ -742,6 +742,8 @@
                     </div>
                         <div class="flex flex-wrap gap-6 items-center admin-editor-full">
                             <label class="flex items-center gap-2 text-xs text-gray-200"><input id="product-editor-featured" type="checkbox" class="accent-brand-amber"> يظهر في قسم الأكثر مبيعًا</label>
+                            <label class="flex items-center gap-2 text-xs text-gray-200"><input id="product-editor-distinguished" type="checkbox" class="accent-brand-amber"> يظهر في قسم الأكثر تميزًا</label>
+                            <label class="flex items-center gap-2 text-xs text-gray-200"><input id="product-editor-popular" type="checkbox" class="accent-brand-amber"> يظهر في قسم الأكثر شعبية</label>
                             <label class="flex items-center gap-2 text-xs text-gray-200"><input id="product-editor-visible" type="checkbox" checked class="accent-brand-amber"> ظاهر للعملاء</label>
                         </div>
                     </div>
@@ -2942,20 +2944,37 @@ function getActivePublicOffers() {
 }
 
         
-      function renderBestSellers() {
+      let bestSellersMode = 'featured';
+
+function changeBestSellersMode(mode) {
+    bestSellersMode = ['featured', 'distinguished', 'popular'].includes(mode) ? mode : 'featured';
+    renderBestSellers();
+}
+
+function renderBestSellers() {
  const container = document.getElementById('best-sellers-grid');
  const section = document.getElementById('best-sellers-section');
+ const heading = document.getElementById('best-sellers-heading');
+ const selector = document.getElementById('best-sellers-mode');
  if (!container || !section) return;
- const visibleProducts = (Array.isArray(appState.products) ? appState.products : []).filter(p => p.visible !== false);
- const featuredProducts = visibleProducts.filter(p => p.featured === true);
- const products = (featuredProducts.length ? featuredProducts : visibleProducts).slice(0, 4);
+ if (selector && selector.value !== bestSellersMode) selector.value = bestSellersMode;
+ const modes = {
+  featured: { field: 'featured', title: 'الأكثر مبيعًا', icon: 'fa-fire' },
+  distinguished: { field: 'is_distinguished', title: 'الأكثر تميزًا', icon: 'fa-star' },
+  popular: { field: 'is_popular', title: 'الأكثر شعبية', icon: 'fa-heart' }
+ };
+ const current = modes[bestSellersMode] || modes.featured;
+ if (heading) heading.innerHTML = '<i class="fas ' + current.icon + ' text-brand-amber"></i> ' + current.title;
+ const products = (Array.isArray(appState.products) ? appState.products : [])
+  .filter(p => p.visible !== false && p[current.field] === true)
+  .slice(0, 8);
  section.classList.remove('hidden');
  container.innerHTML = products.length ? products.map(p => {
   const image = p.images?.[0] || p.image_url || 'https://placehold.co/600x450';
   const title = p.title || p.name || 'منتج من المتحدة';
   const price = Number(p.price) || 0;
-  return '<article class="product-card bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden flex flex-col justify-between"><div><div class="relative h-36 sm:h-52 bg-neutral-950 overflow-hidden group"><img src="' + image + '" alt="' + title + '" loading="lazy" onclick="window.location.href=\'/product.html?id=' + encodeURIComponent(p.id) + '\'" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 cursor-pointer"><span class="absolute top-3 right-3 wine-gradient text-white text-[10px] font-extrabold px-2.5 py-1 rounded-md shadow"><i class="fas fa-fire ml-1"></i> الأكثر مبيعًا</span></div><div class="p-2 sm:p-4 space-y-2"><h4 class="text-xs sm:text-sm font-bold text-white line-clamp-1">' + title + '</h4><p class="text-xs text-gray-400 line-clamp-2 leading-relaxed">' + (p.description || '') + '</p><div class="pt-2"><span class="text-sm sm:text-base font-extrabold gold-gradient-text">' + price.toLocaleString('ar-EG') + ' ج.م</span></div></div></div><div class="p-2 sm:p-4 pt-0"><button onclick="openCustomizerModal(\'' + p.id + '\')" class="w-full amber-gradient hover:opacity-90 text-black font-extrabold py-2 sm:py-2.5 rounded-xl transition text-[10px] sm:text-xs">تخصيص وإضافة للسلة</button></div></article>';
- }).join('') : '<div class="col-span-full rounded-2xl border border-neutral-800 bg-neutral-900 p-6 text-center text-gray-300">قريبًا نعرض لكم المنتجات المميزة من المتحدة.</div>';
+  return '<article class="product-card bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden flex flex-col justify-between"><div><div class="relative h-36 sm:h-52 bg-neutral-950 overflow-hidden group"><img src="' + image + '" alt="' + title + '" loading="lazy" onclick="window.location.href=\'/product.html?id=' + encodeURIComponent(p.id) + '\'" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 cursor-pointer"><span class="absolute top-3 right-3 wine-gradient text-white text-[10px] font-extrabold px-2.5 py-1 rounded-md shadow"><i class="fas ' + current.icon + ' ml-1"></i> ' + current.title + '</span></div><div class="p-2 sm:p-4 space-y-2"><h4 class="text-xs sm:text-sm font-bold text-white line-clamp-1">' + title + '</h4><p class="text-xs text-gray-400 line-clamp-2 leading-relaxed">' + (p.description || '') + '</p><div class="pt-2"><span class="text-sm sm:text-base font-extrabold gold-gradient-text">' + price.toLocaleString('ar-EG') + ' ج.م</span></div></div></div><div class="p-2 sm:p-4 pt-0"><button onclick="openCustomizerModal(\'' + p.id + '\')" class="w-full amber-gradient hover:opacity-90 text-black font-extrabold py-2 sm:py-2.5 rounded-xl transition text-[10px] sm:text-xs">تخصيص وإضافة للسلة</button></div></article>';
+ }).join('') : '<div class="col-span-full rounded-2xl border border-neutral-800 bg-neutral-900 p-6 text-center text-gray-300">لا توجد منتجات محددة في قسم ' + current.title + ' حاليًا.</div>';
 }
 
 async function loadGiftBoard() {
@@ -10744,9 +10763,11 @@ if (feeInput) {
     }
 
     const featuredInput = document.getElementById('product-editor-featured');
-    if (featuredInput) {
-        featuredInput.checked = product.featured === true;
-    }
+    if (featuredInput) featuredInput.checked = product.featured === true;
+    const distinguishedInput = document.getElementById('product-editor-distinguished');
+    if (distinguishedInput) distinguishedInput.checked = product.is_distinguished === true;
+    const popularInput = document.getElementById('product-editor-popular');
+    if (popularInput) popularInput.checked = product.is_popular === true;
 
     const saveButton = document.querySelector(
         '#product-editor-form button[type="submit"]'
@@ -12494,9 +12515,10 @@ sunbadge_fee: sunbadgeFee,
 visible: document
     .getElementById('product-editor-visible').checked,
 
-// المنتج المميز
-featured: document
-    .getElementById('product-editor-featured').checked
+// تصنيفات أقسام المنتجات
+featured: document.getElementById('product-editor-featured').checked,
+is_distinguished: document.getElementById('product-editor-distinguished').checked,
+is_popular: document.getElementById('product-editor-popular').checked
 
 };
 
