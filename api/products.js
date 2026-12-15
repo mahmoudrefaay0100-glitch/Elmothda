@@ -305,6 +305,16 @@ if (!Number.isFinite(sunbadgeFee) || sunbadgeFee < 0) {
                         ? (existingProduct?.featured === true)
                         : product.featured === true,
 
+                is_distinguished:
+                    product.is_distinguished === undefined
+                        ? (existingProduct?.is_distinguished === true)
+                        : product.is_distinguished === true,
+
+                is_popular:
+                    product.is_popular === undefined
+                        ? (existingProduct?.is_popular === true)
+                        : product.is_popular === true,
+
                 updated_at: new Date().toISOString()
             };
 
