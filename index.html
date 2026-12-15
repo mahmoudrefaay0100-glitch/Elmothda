@@ -302,17 +302,21 @@
             <div class="relative bg-neutral-950 overflow-hidden py-6 md:py-10 border-b border-neutral-800">
                 <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-brand-wine/20 via-neutral-950 to-neutral-950"></div>
                 <div class="max-w-5xl mx-auto px-3 sm:px-6 relative z-10">
-                    <div class="relative w-full aspect-[4/3] overflow-hidden mx-auto rounded-2xl border border-brand-amber/50 shadow-2xl bg-black">
+                    <div class="relative w-full max-w-[760px] aspect-square overflow-hidden mx-auto rounded-2xl border border-brand-amber/50 shadow-2xl bg-black isolate">
                         <img
                             id="hero-banner-img"
                             src="united-home-hero-publish.jpg"
                             alt="المتحدة للرتان والأثاث - خصم 10% على أثاث الكافيهات والمطاعم والفنادق"
-                            class="absolute inset-0 w-full h-full object-cover object-top"
+                            class="absolute inset-0 w-full h-full object-contain"
+                            style="filter:brightness(1.13) contrast(1.08) saturate(1.08);"
                             fetchpriority="high"
                             decoding="async"
                         >
-                        <div class="absolute inset-x-0 bottom-0 h-[34%] flex items-center justify-center bg-gradient-to-t from-black via-black/95 to-black/0 px-3 pt-8">
-                            <span dir="rtl" class="text-center text-[clamp(3.2rem,12vw,8rem)] leading-none font-black tracking-tight text-amber-300 drop-shadow-[0_5px_2px_rgba(0,0,0,1)]" style="-webkit-text-stroke:2px #6b3d08;text-shadow:0 4px 0 #4a2b08,0 0 18px rgba(245,181,55,.65),0 8px 18px #000;">خصم 10%</span>
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-start pl-[2%]">
+                            <div class="relative -ml-[2%] flex h-[88%] w-[58%] flex-col items-center justify-center">
+                                <span dir="rtl" class="absolute top-[3%] z-10 text-[clamp(1.7rem,5vw,3.6rem)] font-black text-amber-300 drop-shadow-[0_3px_4px_#000]" style="-webkit-text-stroke:1px #5b3509;text-shadow:0 2px 0 #3b2208,0 0 12px rgba(255,190,70,.8);">خصم</span>
+                                <span dir="ltr" class="block text-[clamp(7rem,24vw,14rem)] leading-[0.85] font-black tracking-[-0.09em] text-amber-300/90" style="-webkit-text-stroke:3px #70440c;text-shadow:0 4px 0 #3b2508,0 0 22px rgba(255,190,70,.75),0 8px 16px #000;mix-blend-mode:screen;">10%</span>
+                            </div>
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-3 justify-center pt-5">
