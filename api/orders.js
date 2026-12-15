@@ -1647,29 +1647,27 @@ if (
                     const key = phoneDigits || name.toLocaleLowerCase('ar');
                     if (!key || !name) continue;
                     const current = customers.get(key) || {
-                        name, totalOrders: 0, totalSpent: 0, lastOrderAt: null
+                        name, totalOrders: 0, lastOrderAt: null
                     };
                     current.totalOrders += 1;
-                    current.totalSpent += Math.max(0, Number(order.total) || 0);
-                    if (!current.lastOrderAt || String(order.created_at || '') > current.lastOrderAt) {
+                    if (!current.lastOrderAt || String(order.created_at || '') > String(current.lastOrderAt || '')) {
                         current.lastOrderAt = order.created_at || null;
                     }
                     customers.set(key, current);
                 }
 
                 const leaderboard = Array.from(customers.values())
-                    .sort((a, b) => b.totalSpent - a.totalSpent || b.totalOrders - a.totalOrders)
+                    .sort((a, b) => b.totalOrders - a.totalOrders || String(b.lastOrderAt || '').localeCompare(String(a.lastOrderAt || '')))
                     .slice(0, 10)
                     .map((customer, index) => {
-                        const parts = customer.name.split(/\\s+/).filter(Boolean);
+                        const parts = customer.name.split(/\s+/).filter(Boolean);
                         const publicName = parts.length > 1
                             ? parts[0] + ' ' + parts[1].charAt(0) + '.'
                             : parts[0];
                         return {
                             rank: index + 1,
                             name: publicName,
-                            totalOrders: customer.totalOrders,
-                            totalSpent: Math.round(customer.totalSpent * 100) / 100
+                            totalOrders: customer.totalOrders
                         };
                     });
 
