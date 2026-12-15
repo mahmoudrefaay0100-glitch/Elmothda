@@ -3975,8 +3975,8 @@ function renderSiteSettings() {
         s.topAnnouncement || s.top_announcement || '';
     const footerAbout =
         s.footerAbout || s.footer_about || heroSubtitle;
-    const heroImage =
-        s.heroImage || s.hero_image || 'hero-furniture.jpg';
+    // تثبيت بانر خصم 10% للواجهة الرئيسية حتى لا تستبدله إعدادات قديمة محفوظة.
+    const heroImage = 'united-home-hero-publish.jpg';
 
     const setText = (id, value) => {
         const element = document.getElementById(id);
