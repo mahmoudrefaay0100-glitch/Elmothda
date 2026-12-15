@@ -6979,15 +6979,17 @@ remainingAmount:
             const paymentResponse = await fetch('/api/paymob', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ order_id: data.order?.id })
+                body: JSON.stringify({ order_id: data.order?.id }),
+                signal: AbortSignal.timeout(9000)
             });
-            const paymentData = await paymentResponse.json();
+            const paymentData = await paymentResponse.json().catch(() => ({}));
 
             if (!paymentResponse.ok || !paymentData.success || !paymentData.checkout_url) {
-                throw new Error(paymentData.error || 'تعذر تجهيز عملية الدفع الإلكتروني.');
+                throw new Error(paymentData.error || 'تعذر تجهيز بوابة الدفع. الطلب محفوظ ويمكن إعادة المحاولة.');
             }
 
-            window.location.assign(paymentData.checkout_url);
+            // الانتقال فور استلام رابط الدفع؛ لا ننتظر أي عمليات إضافية.
+            window.location.href = paymentData.checkout_url;
             return;
         }
 
