@@ -226,12 +226,49 @@
 
 </div>
 
+                <button type="button" onclick="toggleSiteMenu(true)" class="p-2.5 bg-neutral-900 border border-neutral-700 hover:border-brand-amber rounded-full text-brand-amber transition" aria-label="فتح القائمة" title="القائمة">
+                    <i class="fas fa-bars text-lg"></i>
+                </button>
                 <button onclick="switchView('admin-login')" class="lg:hidden p-2.5 bg-neutral-900 border border-neutral-700 rounded-full text-brand-amber">
                     <i class="fas fa-user-shield"></i>
                 </button>
             </div>
         </div>
     </header>
+
+    <!-- SITE MENU DRAWER -->
+    <div id="site-menu-backdrop" class="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm hidden" onclick="toggleSiteMenu(false)" aria-hidden="true"></div>
+    <aside id="site-menu-drawer" class="fixed top-0 right-0 z-[101] h-full w-[min(88vw,380px)] bg-neutral-950 border-l border-brand-amber/30 shadow-2xl translate-x-full transition-transform duration-300 overflow-y-auto" dir="rtl" aria-label="القائمة الرئيسية">
+        <div class="flex items-center justify-between p-5 border-b border-neutral-800">
+            <div class="flex items-center gap-3">
+                <img src="united-logo.jpg" alt="المتحدة للرتان والأثاث" class="w-11 h-11 rounded-full border border-brand-amber/50 object-contain">
+                <div><div class="font-black text-white">المتحدة للرتان والأثاث</div><div class="text-xs text-gray-400">القائمة الرئيسية</div></div>
+            </div>
+            <button type="button" onclick="toggleSiteMenu(false)" class="w-10 h-10 rounded-full bg-neutral-900 text-white hover:text-brand-amber" aria-label="إغلاق القائمة"><i class="fas fa-times"></i></button>
+        </div>
+        <nav class="p-4 space-y-2">
+            <button type="button" onclick="openShippingPolicy()" class="w-full flex items-center gap-3 p-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-truck text-brand-amber w-5"></i><span class="font-bold">سياسة الشحن</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
+            <button type="button" onclick="openReturnPolicy()" class="w-full flex items-center gap-3 p-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-rotate-left text-brand-amber w-5"></i><span class="font-bold">سياسة الاستبدال والاسترجاع</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
+            <button type="button" onclick="openAllProducts()" class="w-full flex items-center gap-3 p-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-couch text-brand-amber w-5"></i><span class="font-bold">كل المنتجات</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
+            <button type="button" onclick="openContactOptions()" class="w-full flex items-center gap-3 p-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-headset text-brand-amber w-5"></i><span class="font-bold">تواصل معنا</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
+        </nav>
+        <div class="mx-4 mt-2 p-4 rounded-xl border border-brand-amber/30 bg-neutral-900">
+            <div class="text-sm text-gray-400 mb-1">الهاتف والواتساب</div>
+            <a href="tel:01042056121" class="block text-lg font-extrabold text-white" dir="ltr">01042056121</a>
+            <a href="https://wa.me/201042056121" target="_blank" rel="noopener" class="mt-3 flex items-center justify-center gap-2 rounded-lg bg-green-700 hover:bg-green-600 text-white font-bold p-3"><i class="fab fa-whatsapp text-xl"></i> تواصل عبر واتساب</a>
+        </div>
+    </aside>
+
+    <div id="site-policy-modal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6" onclick="if(event.target===this) closeSitePolicy()">
+        <section class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-brand-amber/40 bg-neutral-950 p-5 sm:p-7 shadow-2xl text-right" dir="rtl">
+            <div class="flex items-center justify-between gap-3 mb-5">
+                <h2 id="site-policy-title" class="text-xl sm:text-2xl font-black text-white">سياسة الشحن</h2>
+                <button type="button" onclick="closeSitePolicy()" class="w-9 h-9 rounded-full bg-neutral-800 text-white hover:text-brand-amber" aria-label="إغلاق"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="site-policy-content" class="text-gray-300 leading-8 text-sm sm:text-base space-y-4"></div>
+        </section>
+    </div>
+
 
    <!-- VISITORS DISPLAY -->
 <div
@@ -17925,7 +17962,90 @@ async function printAccountingInvoice(invoiceId, type) {
 
                 <\\/script>
 
-            </body>
+            
+<script>
+(function () {
+    const drawer = document.getElementById('site-menu-drawer');
+    const backdrop = document.getElementById('site-menu-backdrop');
+    const policyModal = document.getElementById('site-policy-modal');
+
+    window.toggleSiteMenu = function (open) {
+        if (!drawer || !backdrop) return;
+        if (open) {
+            backdrop.classList.remove('hidden');
+            drawer.classList.remove('translate-x-full');
+            document.body.classList.add('overflow-hidden');
+        } else {
+            backdrop.classList.add('hidden');
+            drawer.classList.add('translate-x-full');
+            if (policyModal?.classList.contains('hidden')) document.body.classList.remove('overflow-hidden');
+        }
+    };
+
+    window.closeSitePolicy = function () {
+        policyModal?.classList.add('hidden');
+        policyModal?.classList.remove('flex');
+        if (backdrop?.classList.contains('hidden')) document.body.classList.remove('overflow-hidden');
+    };
+
+    function showPolicy(title, html) {
+        const titleNode = document.getElementById('site-policy-title');
+        const contentNode = document.getElementById('site-policy-content');
+        if (!policyModal || !titleNode || !contentNode) return;
+        titleNode.textContent = title;
+        contentNode.innerHTML = html;
+        policyModal.classList.remove('hidden');
+        policyModal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+        toggleSiteMenu(false);
+    }
+
+    window.openShippingPolicy = function () {
+        showPolicy('سياسة الشحن والتوصيل', `
+            <section><h3 class="font-extrabold text-brand-amber mb-1">مدة الشحن والتوصيل</h3><p>يتم شحن وتوصيل الطلب خلال 3 إلى 7 أيام عمل من تاريخ تأكيد الأوردر، وقد تختلف المدة حسب المحافظة ومكان التوصيل وطبيعة الطلب.</p></section>
+            <section><h3 class="font-extrabold text-brand-amber mb-1">تأكيد الطلب والديبوزيت</h3><p>يتم دفع مبلغ مقدم حجز (ديبوزيت) لتأكيد الأوردر بشكل نهائي وبدء تنفيذه، ويتم دفع باقي المبلغ عند الاستلام.</p></section>
+            <section><h3 class="font-extrabold text-brand-amber mb-1">تجهيز وتغليف الطلب</h3><p>نبدأ في تجهيز طلبك وتصنيعه وتشطيبه بعناية، وبعد الانتهاء من التشطيب يتم تغليفه بشكل مناسب للحفاظ عليه ومساعدته على الوصول إليك بأفضل حالة.</p></section>
+            <section><h3 class="font-extrabold text-brand-amber mb-1">متابعة الطلب</h3><p>في حالة حدوث أي تأخير، سيتواصل معك فريق المتحدة لإبلاغك بالتحديثات ومتابعة طلبك حتى وصوله.</p></section>
+            <p class="pt-3 border-t border-neutral-800 font-bold text-white">المتحدة للرتان والأثاث — شكرًا لثقتكم.</p>
+        `);
+    };
+
+    window.openReturnPolicy = function () {
+        showPolicy('سياسة الاستبدال والاسترجاع', `
+            <p>رضاكم وثقتكم هما أساس شغلنا. بنحرص إن كل قطعة توصلكم بالجودة والمواصفات المتفق عليها، ولو واجهتكم أي مشكلة فريق المتحدة جاهز يساعدكم.</p>
+            <section><h3 class="font-extrabold text-brand-amber mb-1">مدة الاستبدال أو الاسترجاع</h3><p>يمكنك تقديم طلب استبدال أو استرجاع خلال 14 يومًا من تاريخ استلام المنتج، وفقًا للشروط الموضحة أدناه وأحكام القانون المعمول به.</p></section>
+            <section><h3 class="font-extrabold text-brand-amber mb-1">شروط قبول الطلب</h3><ul class="list-disc pr-5"><li>أن يكون المنتج بحالته الأصلية، وغير مستخدم، وخاليًا من التلف الناتج عن سوء الاستخدام.</li><li>إرفاق ما يثبت الشراء، وإعادة الملحقات والأجزاء التي تم تسليمها مع المنتج.</li><li>فحص المنتج عند استلام طلب الإرجاع أو الاستبدال للتأكد من حالته.</li></ul></section>
+            <section><h3 class="font-extrabold text-brand-amber mb-1">المنتجات المصنّعة حسب الطلب</h3><p>لأن بعض منتجاتنا يتم تصنيعها أو تجهيزها بمقاسات وألوان وخامات يختارها العميل، لا يُقبل إرجاعها لمجرد تغيير الرأي بعد بدء التنفيذ، إلا في حالات وجود عيب صناعة أو عدم مطابقة للمواصفات المتفق عليها، مع مراعاة حقوق العميل المقررة قانونًا.</p></section>
+            <section><h3 class="font-extrabold text-brand-amber mb-1">في حالة وجود عيب صناعة أو خطأ في الطلب</h3><p>لو وصلك منتج به عيب صناعة أو مختلف عن المواصفات المتفق عليها، تواصل معنا وأرسل صورًا توضح المشكلة. هنراجع الطلب ونتفق معك على الإجراء المناسب، ويتحمل المتجر تكاليف المعالجة أو الاستبدال متى ثبتت مسؤوليته.</p></section>
+            <section><h3 class="font-extrabold text-brand-amber mb-1">مصاريف الشحن والاسترداد</h3><p>في حالة الإرجاع بسبب تغيير الرأي، يتحمل العميل تكلفة إعادة الشحن إن وجدت. أما إذا كان السبب عيبًا في المنتج أو خطأ من جانبنا، نتحمل تكاليف الإرجاع أو الاستبدال. ويتم رد المبلغ بالطريقة المناسبة بعد استلام المنتج وفحصه، وفقًا لطريقة الدفع والإجراءات المتاحة.</p></section>
+            <section><h3 class="font-extrabold text-brand-amber mb-1">طريقة تقديم الطلب والتواصل</h3><p>لإرسال طلب استبدال أو استرجاع، تواصل معنا عبر الهاتف أو واتساب، مع ذكر رقم الطلب واسم المنتج وسبب الطلب، وإرفاق صور عند الحاجة.</p></section>
+            <p class="font-bold text-white">رقم الهاتف والواتساب: <a class="text-brand-amber underline" href="tel:01042056121" dir="ltr">01042056121</a></p>
+            <p><a class="text-green-400 underline font-bold" href="https://wa.me/201042056121" target="_blank" rel="noopener">اضغط هنا للتواصل عبر واتساب</a></p>
+            <p class="font-bold text-brand-amber">المتحدة للرتان والأثاث — شكرًا لثقتكم، ونسعد دائمًا بخدمتكم.</p>
+        `);
+    };
+
+    window.openAllProducts = function () {
+        toggleSiteMenu(false);
+        if (typeof switchView === 'function') switchView('store');
+        setTimeout(function () {
+            const catalog = document.getElementById('catalog-section');
+            if (catalog) catalog.scrollIntoView({behavior:'smooth', block:'start'});
+        }, 150);
+    };
+
+    window.openContactOptions = function () {
+        toggleSiteMenu(false);
+        showPolicy('تواصل معنا', `
+            <p class="text-white font-bold">يسعدنا تواصلك مع المتحدة للرتان والأثاث.</p>
+            <a class="block rounded-xl bg-neutral-900 border border-neutral-700 p-4 text-white font-bold" href="tel:01042056121"><i class="fas fa-phone text-brand-amber ml-2"></i> اتصال: 01042056121</a>
+            <a class="block rounded-xl bg-green-800 p-4 text-white font-bold" href="https://wa.me/201042056121" target="_blank" rel="noopener"><i class="fab fa-whatsapp ml-2"></i> واتساب: 01042056121</a>
+        `);
+    };
+})();
+</script>
+
+</body>
 
             </html>
 
