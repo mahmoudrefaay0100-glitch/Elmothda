@@ -165,6 +165,63 @@
     /></noscript>
     <!-- End Meta Pixel Code -->
 
+
+    <!-- UNITED DARK CONTRAST: storefront products + admin order rows -->
+    <style id="united-dark-contrast">
+      /* Keep headings and descriptive copy readable on black/dark sections. */
+      .bg-black h1, .bg-black h2, .bg-black h3, .bg-black h4,
+      .bg-neutral-950 h1, .bg-neutral-950 h2, .bg-neutral-950 h3, .bg-neutral-950 h4,
+      .bg-neutral-900 h1, .bg-neutral-900 h2, .bg-neutral-900 h3, .bg-neutral-900 h4 {
+        color:#fff;
+      }
+      .bg-black p, .bg-neutral-950 p, .bg-neutral-900 p {
+        color:#f3f4f6;
+      }
+      /* Product tiles: solid black surfaces, white copy, existing gold prices. */
+      .product-card,
+      #best-sellers-grid .product-card,
+      #products-grid-container .product-card {
+        background:#050505 !important;
+        color:#fff !important;
+        border-color:rgba(212,175,55,.42) !important;
+      }
+      .product-card h1, .product-card h2, .product-card h3,
+      .product-card h4, .product-card p, .product-card .text-gray-400,
+      .product-card .text-gray-500, .product-card .text-gray-600,
+      #best-sellers-grid .product-card h4,
+      #products-grid-container .product-card h4 {
+        color:#fff !important;
+      }
+      .product-card .gold-gradient-text,
+      .product-card .text-brand-amber {
+        color:#D4AF37 !important;
+      }
+      /* Admin orders: black row/cells with readable white order, customer,
+         phone, address and product details. */
+      #admin-orders-table-body tr,
+      #admin-orders-table-body td {
+        background:#050505 !important;
+        color:#fff !important;
+        border-color:#333 !important;
+      }
+      #admin-orders-table-body tr:hover,
+      #admin-orders-table-body tr:hover td {
+        background:#151515 !important;
+      }
+      #admin-orders-table-body .text-gray-700,
+      #admin-orders-table-body .text-gray-600,
+      #admin-orders-table-body .text-gray-500,
+      #admin-orders-table-body .text-gray-400 {
+        color:#f3f4f6 !important;
+      }
+      #admin-orders-table-body select {
+        background:#000 !important;
+        color:#fff !important;
+        border-color:#555 !important;
+      }
+    </style>
+    <!-- /UNITED DARK CONTRAST -->
+
 </head>
 
 <body>
