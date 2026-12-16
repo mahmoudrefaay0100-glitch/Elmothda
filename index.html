@@ -89,7 +89,7 @@
         .united-hero-stamp{position:absolute;right:3%;top:52%;display:flex;align-items:center;gap:9px;padding:12px 17px;border-radius:16px;background:linear-gradient(135deg,#8B1E2B,#4d1018);border:1px solid #D4AF37;color:#fff;font-weight:900;box-shadow:0 12px 35px #0008}
         .united-hero-stamp i{color:#f4c45c;font-size:20px}
         @media(max-width:1023px){.united-hero-collage{min-height:330px;max-width:520px}.united-hero-main{inset:2% 12% 15% 2%}}
-        @media(max-width:480px){.united-hero-collage{min-height:270px}.united-hero-photo{border-width:2px;border-radius:18px}.united-hero-stamp{font-size:11px;padding:8px 11px;top:49%}}
+        @media(max-width:480px){.united-hero-collage{min-height:300px;max-width:none;width:100%;margin-inline:0}.united-hero-photo{border-width:2px;border-radius:16px}.united-hero-main{inset:3% 8% 13% 2%;transform:rotate(-1.5deg)}.united-hero-side{width:34%;height:39%;left:1%;top:1%;transform:rotate(-3deg)}.united-hero-bottom{width:43%;height:39%;right:1%;bottom:1%;transform:rotate(2deg)}.united-hero-stamp{font-size:11px;padding:8px 11px;top:47%}}
         .product-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
         .product-card:hover {
             transform: translateY(-6px);
@@ -381,10 +381,10 @@
             </section>
             <div class="relative bg-neutral-950 overflow-hidden py-6 md:py-10 border-b border-neutral-800">
                 <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-brand-wine/20 via-neutral-950 to-neutral-950"></div>
-                <div class="max-w-7xl mx-auto px-3 sm:px-6 relative z-10">
-                    <div class="united-hero relative w-full overflow-hidden rounded-[2rem] border border-brand-amber/40 bg-[#120d0d] shadow-2xl">
+                <div class="w-full max-w-7xl mx-auto px-0 sm:px-6 relative z-10">
+                    <div class="united-hero relative w-full overflow-hidden rounded-none sm:rounded-[2rem] border-y sm:border border-brand-amber/40 bg-[#120d0d] shadow-2xl">
                         <div class="absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(232,122,24,.22),transparent_35%),linear-gradient(115deg,#160b0d,#080808)]"></div>
-                        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-[1.05fr_.95fr] gap-6 lg:gap-10 items-center p-5 sm:p-8 lg:p-12 min-h-[520px]">
+                        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-[1.05fr_.95fr] gap-5 lg:gap-10 items-center p-4 sm:p-8 lg:p-12 min-h-[520px]">
                             <div class="order-2 lg:order-1 text-right">
                                 <div class="inline-flex items-center gap-3 rounded-full border border-brand-amber/40 bg-black/35 px-4 py-2 mb-5">
                                     <img src="united-logo.jpg" alt="شعار المتحدة" class="w-12 h-12 rounded-full bg-white p-1 border border-brand-amber object-contain">
@@ -431,7 +431,7 @@
 <!-- OFFERS SECTION -->
             <section
                 id="homepage-offers-section"
-                class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10"
+                class="w-full max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 py-8 sm:py-10"
             >
                 <div
                     id="homepage-offers-container"
@@ -3351,11 +3351,11 @@ console.log(
                         return `
 
                             <div
-                                class="bg-neutral-950 border ${
+                                class="w-full bg-neutral-950 border-y sm:border ${
                                     isExpired
                                         ? 'border-red-500/30'
                                         : 'border-brand-amber/30'
-                                } rounded-2xl overflow-hidden shadow-xl flex flex-col sm:flex-row sm:items-stretch"
+                                } rounded-none sm:rounded-2xl overflow-hidden shadow-xl flex flex-col sm:flex-row sm:items-stretch"
                                 dir="rtl"
                             >
 
@@ -3366,7 +3366,7 @@ console.log(
                                             <img
                                                 src="${offer.image_url}"
                                                 alt="${offer.title || 'عرض خاص'}"
-                                                class="w-full h-44 sm:w-[34%] sm:min-w-[260px] sm:h-auto sm:min-h-[205px] max-h-[240px] object-cover"
+                                                class="w-full h-[260px] sm:w-[46%] sm:min-w-[340px] sm:h-auto sm:min-h-[300px] sm:max-h-[420px] object-cover"
                                             >
 
                                         `
@@ -3374,7 +3374,7 @@ console.log(
                                 }
 
 
-                                <div class="p-4 sm:p-5 flex-1 flex flex-col justify-center text-center sm:text-right">
+                                <div class="w-full p-5 sm:p-6 flex-1 flex flex-col justify-center text-center sm:text-right">
 
 
                                     <!-- =========================
@@ -10665,8 +10665,9 @@ async function changeCategoryImage(categoryId, input) {
 
 
 let productEditorExistingImages = [];
+let productEditorNewFiles = [];
 
-function renderProductEditorImages(newFiles = []) {
+function renderProductEditorImages(newFiles = productEditorNewFiles) {
     const preview = document.getElementById('product-editor-images-preview');
     if (!preview) return;
     preview.innerHTML = '';
@@ -10694,7 +10695,7 @@ function renderProductEditorImages(newFiles = []) {
         preview.appendChild(card);
     });
 
-    newFiles.forEach((file) => {
+    newFiles.forEach((file, fileIndex) => {
         if (!file || !file.type.startsWith('image/')) return;
         const card = document.createElement('div');
         card.className = 'rounded-xl overflow-hidden border border-neutral-700 bg-neutral-900 p-2';
@@ -10704,7 +10705,21 @@ function renderProductEditorImages(newFiles = []) {
         const label = document.createElement('p');
         label.className = 'text-xs text-amber-300 mt-2 truncate';
         label.textContent = 'صورة جديدة: ' + file.name;
-        card.append(img, label);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'mt-2 rounded-lg bg-red-700 text-white px-3 py-1 text-xs font-bold';
+        remove.textContent = 'إزالة';
+        remove.addEventListener('click', () => {
+            productEditorNewFiles.splice(fileIndex, 1);
+            const input = document.getElementById('product-editor-image');
+            if (input && typeof DataTransfer !== 'undefined') {
+                const transfer = new DataTransfer();
+                productEditorNewFiles.forEach(item => transfer.items.add(item));
+                input.files = transfer.files;
+            }
+            renderProductEditorImages();
+        });
+        card.append(img, label, remove);
         preview.appendChild(card);
         const reader = new FileReader();
         reader.onload = () => { img.src = reader.result; };
@@ -10724,7 +10739,18 @@ function setupProductImagesPreview() {
     if (!input || input.dataset.previewBound === 'true') return;
     input.dataset.previewBound = 'true';
     input.addEventListener('change', () => {
-        renderProductEditorImages(Array.from(input.files || []));
+        const selected = Array.from(input.files || []);
+        const combined = [...productEditorNewFiles];
+        selected.forEach(file => {
+            if (!combined.some(existing => existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified)) combined.push(file);
+        });
+        productEditorNewFiles = combined;
+        if (typeof DataTransfer !== 'undefined') {
+            const transfer = new DataTransfer();
+            productEditorNewFiles.forEach(file => transfer.items.add(file));
+            input.files = transfer.files;
+        }
+        renderProductEditorImages();
     });
 }
 
@@ -10742,6 +10768,7 @@ function openProductModal() {
     const form = document.getElementById('product-editor-form');
     if (form) form.reset();
     productEditorExistingImages = [];
+    productEditorNewFiles = [];
     const imageInput = document.getElementById('product-editor-image');
     if (imageInput) imageInput.value = '';
     renderProductEditorImages();
@@ -10808,6 +10835,7 @@ function openEditProduct(productId) {
     productEditorExistingImages = Array.isArray(product.images)
         ? [...new Set(product.images.filter(url => typeof url === 'string' && url.trim()))]
         : ((product.image_url || product.imageUrl) ? [product.image_url || product.imageUrl] : []);
+    productEditorNewFiles = [];
     renderProductEditorImages();
 
     const select = document.getElementById('product-editor-category');
@@ -10841,12 +10869,12 @@ function openEditProduct(productId) {
 
     const descriptionInput = document.getElementById('product-editor-description');
     if (descriptionInput) {
-        descriptionInput.value = product.description || '';
+        descriptionInput.value = product.description || product.specifications || '';
     }
 
     const dimensionsInput = document.getElementById('product-editor-dimensions');
     if (dimensionsInput) {
-        dimensionsInput.value = product.dimensions || '';
+        dimensionsInput.value = product.dimensions || product.size || '';
     }
 
     const skuInput = document.getElementById('product-editor-sku');
@@ -12689,6 +12717,7 @@ productData.image_url = finalImages[0] || '';
 
         editingProductId = null;
         productEditorExistingImages = [];
+        productEditorNewFiles = [];
         const imageInputAfterSave = document.getElementById('product-editor-image');
         if (imageInputAfterSave) imageInputAfterSave.value = '';
         closeProductEditor();
@@ -13148,11 +13177,12 @@ appState.products = (data.products || []).map(p => {
             : (p.image_url ? [p.image_url] : []),
         image_url: p.image_url || (Array.isArray(p.images) ? p.images[0] : '') || '',
 
-        description: p.description || '',
-        dimensions: p.dimensions || '',
-        specifications: p.specifications || '',
+        ...p,
+        description: p.description || p.specifications || '',
+        dimensions: p.dimensions || p.size || '',
+        specifications: p.specifications || p.description || '',
 
-        chairCount: Number(p.chair_count ?? p.chairCount) || 1,
+        chairCount: Number(p.chair_count ?? p.chairCount ?? 1),
         isChairProduct:
             Number(p.chair_count ?? p.chairCount) > 0,
 
