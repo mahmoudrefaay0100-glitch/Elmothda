@@ -435,7 +435,7 @@
             >
                 <div
                     id="homepage-offers-container"
-                    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                    class="grid grid-cols-1 gap-4 md:gap-5"
                 ></div>
             </section>
 
@@ -753,6 +753,7 @@
     class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3"
 ></div>                      
                     </div>
+                        <div class="admin-editor-full rounded-xl border border-brand-amber/30 bg-brand-amber/10 p-3 text-sm text-amber-100"><i class="fas fa-circle-info ml-2"></i>اختار الأقسام اللي عايز المنتج يظهر فيها، وبعدها اضغط «حفظ المنتج» أو «تحديث المنتج». تقدر تختار أكتر من قسم في نفس الوقت.</div>
                         <div class="flex flex-wrap gap-6 items-center admin-editor-full">
                             <label class="flex items-center gap-2 text-xs text-gray-200"><input id="product-editor-featured" type="checkbox" class="accent-brand-amber"> يظهر في قسم الأكثر مبيعًا</label>
                             <label class="flex items-center gap-2 text-xs text-gray-200"><input id="product-editor-distinguished" type="checkbox" class="accent-brand-amber"> يظهر في قسم الأكثر تميزًا</label>
@@ -3355,7 +3356,7 @@ console.log(
                                     isExpired
                                         ? 'border-red-500/30'
                                         : 'border-brand-amber/30'
-                                } rounded-3xl overflow-hidden shadow-xl"
+                                } rounded-2xl overflow-hidden shadow-xl flex flex-col sm:flex-row sm:items-stretch"
                                 dir="rtl"
                             >
 
@@ -3366,7 +3367,7 @@ console.log(
                                             <img
                                                 src="${offer.image_url}"
                                                 alt="${offer.title || 'عرض خاص'}"
-                                                class="w-full h-64 object-cover"
+                                                class="w-full h-44 sm:w-[34%] sm:min-w-[260px] sm:h-auto sm:min-h-[205px] max-h-[240px] object-cover"
                                             >
 
                                         `
@@ -3374,7 +3375,7 @@ console.log(
                                 }
 
 
-                                <div class="p-6 text-center">
+                                <div class="p-4 sm:p-5 flex-1 flex flex-col justify-center text-center sm:text-right">
 
 
                                     <!-- =========================
@@ -3404,7 +3405,7 @@ console.log(
                                     ========================== -->
 
                                     <h3
-                                        class="text-2xl font-black text-white"
+                                        class="text-xl sm:text-2xl font-black text-white"
                                     >
                                         ${offer.title || ''}
                                     </h3>
@@ -3419,7 +3420,7 @@ console.log(
                                             ? `
 
                                                 <p
-                                                    class="text-gray-400 text-sm mt-3 leading-7"
+                                                    class="text-gray-400 text-sm mt-2 leading-6 line-clamp-2"
                                                 >
                                                     ${offer.description}
                                                 </p>
@@ -3434,7 +3435,7 @@ console.log(
                                     ========================== -->
 
                                     <div
-                                        class="flex items-center justify-center gap-4 mt-5"
+                                        class="flex items-center justify-center sm:justify-start gap-4 mt-3"
                                     >
 
                                         ${
@@ -3480,7 +3481,7 @@ console.log(
                                             ? `
 
                                                 <div
-                                                    class="mt-6 ${
+                                                    class="mt-3 ${
                                                         isExpired
                                                             ? 'bg-red-950/20 border-red-500/20'
                                                             : 'bg-black/60 border-brand-amber/20'
@@ -9935,9 +9936,9 @@ function renderAdminProducts() {
     container.innerHTML = appState.products.map(p => `
         <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex justify-between items-start text-xs">
             
-            <div>
+            <div class="min-w-0 flex-1">
                 <h4 class="font-bold text-white">
-                    ${p.title}
+                    ${p.title || p.name || 'منتج بدون اسم'}
                 </h4>
 
                 <p class="text-gray-400">
@@ -9945,8 +9946,14 @@ function renderAdminProducts() {
                 </p>
 
                 <p class="text-brand-amber font-extrabold text-sm">
-                    ${p.price.toLocaleString()} ج.م
+                    ${(Number(p.price) || 0).toLocaleString()} ج.م
                 </p>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                    ${p.featured === true ? '<span class="rounded-full bg-orange-500/15 text-orange-300 px-2 py-1">الأكثر مبيعًا</span>' : ''}
+                    ${p.is_distinguished === true ? '<span class="rounded-full bg-amber-500/15 text-amber-200 px-2 py-1">مميز</span>' : ''}
+                    ${p.is_popular === true ? '<span class="rounded-full bg-pink-500/15 text-pink-300 px-2 py-1">شائع</span>' : ''}
+                    ${p.featured !== true && p.is_distinguished !== true && p.is_popular !== true ? '<span class="text-gray-500">غير مضاف لأي قسم</span>' : ''}
+                </div>
             </div>
 
             <div class="flex items-center gap-3">
@@ -9954,7 +9961,7 @@ function renderAdminProducts() {
                 <button
                     onclick="openEditProduct('${p.id}')"
                     class="text-brand-amber hover:opacity-80"
-                    title="تعديل المنتج">
+                    title="تعديل المنتج وتحديد الأقسام التي يظهر فيها">
                     <i class="fas fa-edit"></i>
                 </button>
 
