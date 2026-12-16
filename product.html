@@ -168,58 +168,37 @@
 
     <!-- UNITED DARK CONTRAST: storefront products + admin order rows -->
     <style id="united-dark-contrast">
-      /* Keep headings and descriptive copy readable on black/dark sections. */
-      .bg-black h1, .bg-black h2, .bg-black h3, .bg-black h4,
-      .bg-neutral-950 h1, .bg-neutral-950 h2, .bg-neutral-950 h3, .bg-neutral-950 h4,
-      .bg-neutral-900 h1, .bg-neutral-900 h2, .bg-neutral-900 h3, .bg-neutral-900 h4 {
-        color:#fff;
-      }
-      .bg-black p, .bg-neutral-950 p, .bg-neutral-900 p {
-        color:#f3f4f6;
-      }
-      /* Product tiles: solid black surfaces, white copy, existing gold prices. */
-      .product-card,
-      #best-sellers-grid .product-card,
-      #products-grid-container .product-card {
-        background:#050505 !important;
-        color:#fff !important;
-        border-color:rgba(212,175,55,.42) !important;
-      }
-      .product-card h1, .product-card h2, .product-card h3,
-      .product-card h4, .product-card p, .product-card .text-gray-400,
-      .product-card .text-gray-500, .product-card .text-gray-600,
-      #best-sellers-grid .product-card h4,
-      #products-grid-container .product-card h4 {
-        color:#fff !important;
-      }
-      .product-card .gold-gradient-text,
-      .product-card .text-brand-amber {
-        color:#D4AF37 !important;
-      }
-      /* Admin orders: black row/cells with readable white order, customer,
-         phone, address and product details. */
-      #admin-orders-table-body tr,
-      #admin-orders-table-body td {
-        background:#050505 !important;
-        color:#fff !important;
-        border-color:#333 !important;
-      }
-      #admin-orders-table-body tr:hover,
-      #admin-orders-table-body tr:hover td {
-        background:#151515 !important;
-      }
-      #admin-orders-table-body .text-gray-700,
-      #admin-orders-table-body .text-gray-600,
-      #admin-orders-table-body .text-gray-500,
-      #admin-orders-table-body .text-gray-400 {
-        color:#f3f4f6 !important;
-      }
-      #admin-orders-table-body select {
-        background:#000 !important;
-        color:#fff !important;
-        border-color:#555 !important;
-      }
-    </style>
+/* Black sections use bright white readable copy. */
+.bg-black h1,.bg-black h2,.bg-black h3,.bg-black h4,
+.bg-neutral-950 h1,.bg-neutral-950 h2,.bg-neutral-950 h3,.bg-neutral-950 h4,
+.bg-neutral-900 h1,.bg-neutral-900 h2,.bg-neutral-900 h3,.bg-neutral-900 h4 {color:#fff!important}
+.bg-black p,.bg-neutral-950 p,.bg-neutral-900 p {color:#f5f5f5}
+.text-gray-400,.text-gray-500,.text-gray-600 {color:#d1d5db}
+.product-card,#best-sellers-grid .product-card,#products-grid-container .product-card {
+ background:#050505!important;color:#fff!important;border-color:rgba(212,175,55,.48)!important
+}
+.product-card h1,.product-card h2,.product-card h3,.product-card h4,
+.product-card p,.product-card span:not(.gold-gradient-text):not(.text-brand-amber) {color:#fff}
+.product-card .text-gray-400,.product-card .text-gray-500,.product-card .text-gray-600 {color:#e5e7eb!important}
+.product-card .gold-gradient-text,.product-card .text-brand-amber {color:#D4AF37!important}
+#admin-orders-table-body tr,#admin-orders-table-body td {
+ background:#050505!important;color:#fff!important;border-color:#383838!important
+}
+#admin-orders-table-body tr:hover,#admin-orders-table-body tr:hover td {background:#171717!important}
+#admin-orders-table-body .text-gray-700,#admin-orders-table-body .text-gray-600,
+#admin-orders-table-body .text-gray-500,#admin-orders-table-body .text-gray-400 {color:#f3f4f6!important}
+#admin-orders-table-body select {background:#000!important;color:#fff!important;border-color:#666!important}
+.united-hero-promo {isolation:isolate;background:#050505}
+.united-hero-background {object-position:center 55%}
+.united-hero-shade {background:linear-gradient(270deg,rgba(0,0,0,.97) 0%,rgba(0,0,0,.86) 35%,rgba(0,0,0,.30) 67%,rgba(0,0,0,.02) 100%)}
+.united-hero-offer {margin-right:0;margin-left:auto}
+.united-hero-logo {flex:none}
+@media(max-width:640px){
+ .united-hero-background {object-position:43% center}
+ .united-hero-shade {background:linear-gradient(270deg,rgba(0,0,0,.97) 0%,rgba(0,0,0,.88) 43%,rgba(0,0,0,.38) 78%,rgba(0,0,0,.08) 100%)}
+ .united-hero-offer {width:82%}
+}
+</style>
     <!-- /UNITED DARK CONTRAST -->
 
 </head>
