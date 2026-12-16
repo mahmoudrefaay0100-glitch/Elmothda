@@ -1,7 +1,9 @@
-
 {
   "version": 2,
   "functions": {
+    "api/upload-image.js": {
+      "maxDuration": 30
+    },
     "api/*.js": {
       "maxDuration": 10
     }
