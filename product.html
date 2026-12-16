@@ -21,8 +21,8 @@
 
         body {
             margin: 0;
-            background: #f7f7f7;
-            color: #202124;
+            background: #111 !important;
+            color: #f5f5f5;
             font-family: Tahoma, Arial, sans-serif;
         }
 
@@ -57,11 +57,21 @@
         }
 
         .product-panel {
-            background: #fff;
-            border: 1px solid #e8e8e8;
+            background: #191919 !important;
+            color: #f5f5f5;
+            border: 1px solid #333;
             border-radius: 20px;
             box-shadow: 0 8px 28px rgba(0,0,0,.045);
         }
+
+
+        header{background:#171717!important;border-color:#333!important;color:#fff!important}header a{color:#fff!important}.product-page-shell{background:#111!important}
+        .product-panel .text-gray-900,.product-panel .text-gray-800,.product-panel .text-gray-700,.product-panel .text-gray-600,.product-panel .text-gray-500{color:#eee!important}
+        .product-panel .bg-white,.product-panel .bg-amber-50,.product-panel .bg-gray-50{background:#202020!important}
+        .product-panel .border-gray-100,.product-panel .border-gray-200,.product-panel .border-amber-200,.product-panel .product-faq{border-color:#3a3a3a!important}
+        .united-product-image-wrap{position:relative;background:#171717!important;border-color:#333!important}
+        .united-product-watermark{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-18deg);max-width:90%;padding:7px 14px;border:2px solid rgba(255,255,255,.72);border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font-size:clamp(18px,4vw,34px);font-weight:900;letter-spacing:2px;text-shadow:0 2px 5px #000;white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none}
+        img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 
         .product-faq {
             border-bottom: 1px solid #ececec;
@@ -670,7 +680,8 @@
 
                 dimensions: item.dimensions || '',
 
-                specifications: item.specifications || ''
+                specifications: item.specifications || '',
+                sku: item.sku || item.product_code || item.code || ''
             };
 
             currentProductDetails = product;
@@ -717,11 +728,12 @@
                                     `
                                     : ''
                             }
-                            <div class="min-w-0 flex-1 overflow-hidden rounded-xl border border-gray-100 bg-[#fafafa]">
+                            <div class="united-product-image-wrap min-w-0 flex-1 overflow-hidden rounded-xl border border-gray-100 bg-[#fafafa]">
                                 <img id="product-main-image" src="${safe(product.image)}" alt="${safe(product.title)}"
                                     class="w-full object-contain cursor-zoom-in"
                                     style="height:clamp(280px,48vw,570px);"
                                     title="اضغط لعرض الصورة بالحجم الكامل">
+                                ${product.sku ? `<span class="united-product-watermark">${safe(product.sku)}</span>` : ''}
                             </div>
                         </div>
                         <p class="mt-3 text-center text-xs text-gray-400">اضغط على أي صورة مصغرة لعرضها بالحجم الكامل</p>
@@ -952,5 +964,7 @@
     })();
     </script>
 
+
+<script id="united-product-image-copy-deterrent">(function(){document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&e.target.closest('img'))e.preventDefault();},true);document.addEventListener('dragstart',function(e){if(e.target&&e.target.closest&&e.target.closest('img'))e.preventDefault();},true);})();</script>
 </body>
 </html>
