@@ -10786,22 +10786,11 @@ function openProductModal() {
     }
 
 
-    // رسوم صن بيدج للمنتج الجديد أو القديم
+    // رسوم صن بيدج للمنتج الجديد تبدأ بصفر.
 const feeInput = document.getElementById(
     'product-editor-sunbadge-fee'
 );
-
-if (feeInput) {
-    if (isEditing && oldProduct) {
-        feeInput.value = String(
-            oldProduct.sunbadge_fee ??
-            oldProduct.sunbadgeFee ??
-            0
-        );
-    } else {
-        feeInput.value = '0';
-    }
-}
+if (feeInput) feeInput.value = '0';
 
     const saveButton = document.querySelector(
         '#product-editor-form button[type="submit"]'
