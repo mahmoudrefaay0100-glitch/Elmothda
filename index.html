@@ -620,37 +620,27 @@
             </section>
             <div class="relative bg-neutral-950 overflow-hidden py-6 md:py-10 border-b border-neutral-800">
                 <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-brand-wine/20 via-neutral-950 to-neutral-950"></div>
-                <div class="w-full max-w-7xl mx-auto px-0 sm:px-6 relative z-10">
-                    <div class="united-hero united-hero-promo relative w-full overflow-hidden rounded-none sm:rounded-[2rem] border-y sm:border border-brand-amber/50 bg-black shadow-2xl" dir="rtl">
-                        <img src="hero-furniture.jpg" alt="جلسة رتان خارجية من المتحدة" fetchpriority="high" class="united-hero-background absolute inset-0 w-full h-full object-cover">
-                        <div class="united-hero-shade absolute inset-0"></div>
-                        <div class="relative z-10 flex min-h-[260px] sm:min-h-[390px] items-center justify-start px-4 py-7 sm:px-10 sm:py-10">
-                            <div class="united-hero-offer w-[78%] sm:w-[53%] max-w-[560px] text-right">
-                                <div class="flex items-center justify-start gap-2 sm:gap-3 mb-3 sm:mb-5">
-                                    <img src="united-logo.jpg" alt="شعار المتحدة" class="united-hero-logo w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white p-1 border border-brand-amber object-contain shadow-lg">
-                                    <span class="text-white text-xs sm:text-base font-extrabold">المتحدة للرتان والأثاث</span>
-                                </div>
-                                <p class="text-amber-200 text-xs sm:text-base font-extrabold mb-1">عرض خاص لفترة محدودة</p>
-                                <h2 class="text-white text-4xl sm:text-6xl font-black leading-none drop-shadow-lg">خصم <span class="gold-gradient-text">10%</span></h2>
-                                <p class="text-white text-xs sm:text-lg font-bold mt-3 sm:mt-4 leading-relaxed">على تشكيلات الرتان والأثاث الخارجي</p>
-                                <div class="flex flex-wrap gap-2 sm:gap-3 mt-4 sm:mt-6">
-                                    <a href="https://wa.me/201042056121" target="_blank" rel="noopener" class="amber-gradient text-black font-extrabold px-4 py-2 sm:px-6 sm:py-3 rounded-xl shadow-lg text-xs sm:text-base"><i class="fab fa-whatsapp ml-1 sm:ml-2"></i> اطلب عرض سعر</a>
-                                    <button onclick="scrollToSection('catalog-section')" class="bg-black/60 border border-white/50 text-white font-bold px-4 py-2 sm:px-6 sm:py-3 rounded-xl text-xs sm:text-base">تصفح المنتجات</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="max-w-5xl mx-auto px-3 sm:px-6 relative z-10">
+                    <img
+                        id="hero-banner-img"
+                        src="united-home-hero-publish.jpg"
+                        alt="المتحدة للرتان والأثاث - خصم 10% على أثاث الكافيهات والمطاعم والفنادق"
+                        class="block w-full h-auto max-h-[760px] object-contain mx-auto rounded-2xl border border-brand-amber/30 shadow-2xl"
+                        fetchpriority="high"
+                        decoding="async"
+                    >
                     <div class="flex flex-wrap gap-3 justify-center pt-5">
                         <button onclick="scrollToSection('catalog-section')" class="amber-gradient hover:opacity-90 text-black font-extrabold px-7 py-3 rounded-xl shadow-lg transition flex items-center">
                             <i class="fas fa-couch ml-2"></i> تصفح الكتالوج والمنتجات
                         </button>
-                        <a id="hero-whatsapp-btn" href="https://wa.me/201042056121" target="_blank" class="bg-neutral-900 border border-neutral-700 hover:border-brand-amber text-white font-bold px-6 py-3 rounded-xl transition flex items-center">
+                        <a id="hero-whatsapp-btn" href="https://wa.me/201042056121" target="_blank" rel="noopener" class="bg-neutral-900 border border-neutral-700 hover:border-brand-amber text-white font-bold px-6 py-3 rounded-xl transition flex items-center">
                             <i class="fab fa-whatsapp text-green-500 text-xl ml-2"></i> تواصل عبر الواتساب
                         </a>
                     </div>
                 </div>
             </div>
         </section>
+
 <!-- BEST SELLERS SECTION -->
 <section id="best-sellers-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-b border-neutral-800">
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4"><div><span class="text-brand-amber text-xs font-bold">اختيارات المتحدة</span><h3 id="best-sellers-heading" class="text-2xl sm:text-3xl font-black text-white flex items-center gap-2"><i class="fas fa-fire text-brand-amber"></i> الأكثر مبيعًا</h3><p class="text-xs sm:text-sm text-gray-400 mt-1">تعرّف على المنتجات المختارة من المتحدة للرتان والأثاث</p></div><div class="relative"><select id="best-sellers-mode" onchange="changeBestSellersMode(this.value)" class="bg-neutral-900 border border-brand-amber/50 text-white font-bold text-sm rounded-xl px-4 py-3 pr-4 focus:outline-none focus:border-brand-amber"><option value="featured">الأكثر مبيعًا</option><option value="distinguished">الأكثر تميزًا</option><option value="popular">الأكثر شعبية</option></select></div></div>
@@ -4332,8 +4322,8 @@ function renderSiteSettings() {
         s.topAnnouncement || s.top_announcement || '';
     const footerAbout =
         s.footerAbout || s.footer_about || heroSubtitle;
-    // صورة الواجهة الرئيسية بدون بانر الخصم القديم.
-    const heroImage = 'hero-furniture.jpg';
+    // استعادة بانر الواجهة الأصلي بصورة واحدة بدل تركيب صورتين.
+    const heroImage = 'united-home-hero-publish.jpg';
 
     const setText = (id, value) => {
         const element = document.getElementById(id);
