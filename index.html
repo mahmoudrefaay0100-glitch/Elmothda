@@ -10795,26 +10795,35 @@ async function changeCategoryImage(categoryId, input) {
     try {
 
         // =========================
-        // رفع الصورة
+        // قراءة الصورة وإرسالها بنفس صيغة API المعتمدة
         // =========================
 
-        const formData = new FormData();
+        const fileData = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
 
-        formData.append('file', file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(
+                new Error('تعذر قراءة صورة القسم من الجهاز.')
+            );
 
-        const uploadResponse = await fetch(
-    '/api/upload-image',
-    {
-        method: 'POST',
-        headers: {
-            'Authorization': 'Bearer ' + token
-        },
-        body: formData
-    }
-);
+            reader.readAsDataURL(file);
+        });
 
-        const uploadData =
-            await uploadResponse.json();
+        const uploadResponse = await fetch('/api/upload-image', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+                fileName: file.name,
+                fileType: file.type,
+                fileData: fileData,
+                folder: 'products'
+            })
+        });
+
+        const uploadData = await uploadResponse.json().catch(() => ({}));
 
         if (!uploadResponse.ok || !uploadData.success) {
             throw new Error(
