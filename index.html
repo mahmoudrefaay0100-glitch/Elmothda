@@ -2430,6 +2430,7 @@
         <option value="أسوان">أسوان</option>
         <option value="الوادي الجديد">الوادي الجديد</option>
     </select>
+</div>
 <div>
     <label class="block text-gray-300 font-bold mb-1">
         المركز / المدينة *
@@ -4923,7 +4924,7 @@ const grandTotal = productsTotal + sunBadgeTotal;
     container.innerHTML = `
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             <div>
-                <div class="rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 h-56 sm:h-64 md:h-80">
+                <div class="rounded-2xl overflow-hidden border border-neutral-800 bg-neutral-950 h-56 sm:h-64 md:h-80">
                     <img
                         src="${p.images?.[0] || p.image_url || p.imageUrl || ''}"
                         alt="${p.title || p.name || ''}"
@@ -4934,21 +4935,21 @@ const grandTotal = productsTotal + sunBadgeTotal;
 
             <div class="space-y-4 sm:space-y-5">
                 <div>
-                    <span class="inline-flex bg-amber-50 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">
+                    <span class="inline-flex bg-amber-500/10 text-amber-300 text-xs font-bold px-3 py-1 rounded-full">
                         ${p.category || ''}
                     </span>
 
-                    <h3 class="text-xl sm:text-2xl font-black text-gray-900 mt-2">
+                    <h3 class="text-xl sm:text-2xl font-black text-white mt-2">
                         ${p.title || p.name || ''}
                     </h3>
 
-                    <p class="text-sm text-gray-500 mt-2 leading-7">
+                    <p class="text-sm text-gray-400 mt-2 leading-7">
                         ${p.description || ''}
                     </p>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-extrabold text-gray-800 mb-2">
+                    <label class="block text-sm font-extrabold text-gray-100 mb-2">
                         نوع قماش التنجيد:
                     </label>
 
@@ -4981,8 +4982,8 @@ const grandTotal = productsTotal + sunBadgeTotal;
                                     onclick="selectUpholstery('${String(uph.id).replace(/'/g, "\\'")}')"
                                     class="flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-xl border text-sm cursor-pointer transition ${
                                         isSelected
-                                            ? 'border-amber-400 bg-amber-50 text-gray-900 font-bold shadow-sm'
-                                            : 'border-gray-200 bg-white text-gray-600 hover:border-amber-300'
+                                            ? 'border-amber-400 bg-amber-500/10 text-white font-bold shadow-sm'
+                                            : 'border-neutral-800 bg-neutral-900 text-gray-300 hover:border-amber-300'
                                     }"
                                 >
                                     <span>${name}</span>
@@ -4997,17 +4998,17 @@ const grandTotal = productsTotal + sunBadgeTotal;
                 </div>
 
                 ${isSunBadge ? `
-                    <div class="border border-amber-200 bg-amber-50 p-3 rounded-xl">
-                        <p class="text-sm text-amber-800 font-bold">
+                    <div class="border border-amber-500/30 bg-amber-500/10 p-3 rounded-xl">
+                        <p class="text-sm text-amber-300 font-bold">
                             رسوم صن بيدج للقطعة الواحدة:
                             ${productSunBadgeFee.toLocaleString('ar-EG')} ج.م
                         </p>
 
-                        <p class="text-sm text-gray-600 mt-2">
+                        <p class="text-sm text-gray-300 mt-2">
                             الكمية: ${qty}
                         </p>
 
-                        <p class="text-sm text-gray-900 font-bold mt-2">
+                        <p class="text-sm text-white font-bold mt-2">
                             إجمالي رسوم صن بيدج:
                             ${sunBadgeTotal.toLocaleString('ar-EG')} ج.م
                         </p>
@@ -5021,20 +5022,20 @@ const grandTotal = productsTotal + sunBadgeTotal;
                     </div>
                 ` : ''}
 
-                <div class="rounded-xl border border-gray-200 bg-white">
+                <div class="rounded-xl border border-neutral-800 bg-neutral-900">
                     <details class="group">
                         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3">
-                            <span class="text-sm font-extrabold text-gray-800">لون التنجيد:</span>
-                            <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-gray-700">
+                            <span class="text-sm font-extrabold text-gray-100">لون التنجيد:</span>
+                            <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-gray-300">
                                 <span class="h-4 w-4 shrink-0 rounded-full border border-gray-300 shadow-sm" style="background-color: ${appState.cushionColors.find(x => x.name === selectedCushionColor)?.hex || appState.cushionColors.find(x => x.name === selectedCushionColor)?.color || '#cccccc'}"></span>
                                 <span class="truncate">${selectedCushionColor || 'اختر اللون'}</span>
                                 <i class="fas fa-chevron-down text-xs text-gray-400 transition group-open:rotate-180"></i>
                             </span>
                         </summary>
-                        <div class="border-t border-gray-100 px-2 py-2 space-y-1 max-h-44 overflow-y-auto">
+                        <div class="border-t border-neutral-800 px-2 py-2 space-y-1 max-h-44 overflow-y-auto">
                             ${appState.cushionColors.map(option => `
                                 <button type="button" onclick="selectCushionColor('${String(option.name).replace(/'/g, "\\'")}')"
-                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedCushionColor === option.name ? 'bg-amber-50 text-amber-900 font-extrabold' : 'text-gray-700 hover:bg-gray-50'}">
+                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedCushionColor === option.name ? 'bg-amber-500/10 text-amber-300 font-extrabold' : 'text-gray-300 hover:bg-neutral-950'}">
                                     <span class="flex items-center gap-2">
                                         <span class="h-4 w-4 rounded-full border border-gray-300 shadow-sm" style="background-color: ${option.hex || option.color || '#cccccc'}"></span>
                                         <span>${option.name}</span>
@@ -5045,20 +5046,20 @@ const grandTotal = productsTotal + sunBadgeTotal;
                         </div>
                     </details>
                 </div>
-                <div class="rounded-xl border border-gray-200 bg-white">
+                <div class="rounded-xl border border-neutral-800 bg-neutral-900">
                     <details class="group">
                         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3">
-                            <span class="text-sm font-extrabold text-gray-800">لون مشدود الرتان أو الدوبار:</span>
-                            <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-gray-700">
+                            <span class="text-sm font-extrabold text-gray-100">لون مشدود الرتان أو الدوبار:</span>
+                            <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-gray-300">
                                 <span class="h-4 w-4 shrink-0 rounded-full border border-gray-300 shadow-sm" style="background-color: ${appState.wickerColors.find(x => x.name === selectedWickerColor)?.hex || appState.wickerColors.find(x => x.name === selectedWickerColor)?.color || '#cccccc'}"></span>
                                 <span class="truncate">${selectedWickerColor || 'اختر اللون'}</span>
                                 <i class="fas fa-chevron-down text-xs text-gray-400 transition group-open:rotate-180"></i>
                             </span>
                         </summary>
-                        <div class="border-t border-gray-100 px-2 py-2 space-y-1 max-h-44 overflow-y-auto">
+                        <div class="border-t border-neutral-800 px-2 py-2 space-y-1 max-h-44 overflow-y-auto">
                             ${appState.wickerColors.map(option => `
                                 <button type="button" onclick="selectWickerColor('${String(option.name).replace(/'/g, "\\'")}')"
-                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedWickerColor === option.name ? 'bg-amber-50 text-amber-900 font-extrabold' : 'text-gray-700 hover:bg-gray-50'}">
+                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedWickerColor === option.name ? 'bg-amber-500/10 text-amber-300 font-extrabold' : 'text-gray-300 hover:bg-neutral-950'}">
                                     <span class="flex items-center gap-2">
                                         <span class="h-4 w-4 rounded-full border border-gray-300 shadow-sm" style="background-color: ${option.hex || option.color || '#cccccc'}"></span>
                                         <span>${option.name}</span>
@@ -5069,20 +5070,20 @@ const grandTotal = productsTotal + sunBadgeTotal;
                         </div>
                     </details>
                 </div>
-                <div class="rounded-xl border border-gray-200 bg-white">
+                <div class="rounded-xl border border-neutral-800 bg-neutral-900">
                     <details class="group">
                         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3">
-                            <span class="text-sm font-extrabold text-gray-800">لون الشاسيه الحديد:</span>
-                            <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-gray-700">
+                            <span class="text-sm font-extrabold text-gray-100">لون الشاسيه الحديد:</span>
+                            <span class="flex min-w-0 items-center gap-2 text-sm font-bold text-gray-300">
                                 <span class="h-4 w-4 shrink-0 rounded-full border border-gray-300 shadow-sm" style="background-color: ${frameColorOptions.find(x => x.name === selectedFrameColor)?.hex || '#252525'}"></span>
                                 <span class="truncate">${selectedFrameColor || 'اختر اللون'}</span>
                                 <i class="fas fa-chevron-down text-xs text-gray-400 transition group-open:rotate-180"></i>
                             </span>
                         </summary>
-                        <div class="border-t border-gray-100 px-2 py-2 space-y-1">
+                        <div class="border-t border-neutral-800 px-2 py-2 space-y-1">
                             ${frameColorOptions.map(option => `
                                 <button type="button" onclick="selectFrameColor('${option.name}')"
-                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedFrameColor === option.name ? 'bg-amber-50 text-amber-900 font-extrabold' : 'text-gray-700 hover:bg-gray-50'}">
+                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedFrameColor === option.name ? 'bg-amber-500/10 text-amber-300 font-extrabold' : 'text-gray-300 hover:bg-neutral-950'}">
                                     <span class="flex items-center gap-2">
                                         <span class="h-4 w-4 rounded-full border border-gray-300 shadow-sm" style="background-color: ${option.hex}"></span>
                                         <span>${option.name}</span>
@@ -5093,41 +5094,41 @@ const grandTotal = productsTotal + sunBadgeTotal;
                         </div>
                     </details>
                 </div>
-                <div class="flex items-center justify-between border-t border-gray-200 pt-4">
-                    <span class="text-sm font-bold text-gray-700">
+                <div class="flex items-center justify-between border-t border-neutral-800 pt-4">
+                    <span class="text-sm font-bold text-gray-300">
                         الكمية المطلوبة:
                     </span>
 
-                    <div class="flex items-center gap-4 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+                    <div class="flex items-center gap-4 bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2">
                         <button
                             onclick="changeCustomizerQty(-1)"
-                            class="text-gray-700 font-bold text-xl w-7 h-7 rounded-lg bg-white border border-gray-200"
+                            class="text-gray-300 font-bold text-xl w-7 h-7 rounded-lg bg-neutral-900 border border-neutral-800"
                         >-</button>
 
-                        <span class="text-gray-900 font-bold text-base px-2">
+                        <span class="text-white font-bold text-base px-2">
                             ${qty}
                         </span>
 
                         <button
                             onclick="changeCustomizerQty(1)"
-                            class="text-gray-700 font-bold text-xl w-7 h-7 rounded-lg bg-white border border-gray-200"
+                            class="text-gray-300 font-bold text-xl w-7 h-7 rounded-lg bg-neutral-900 border border-neutral-800"
                         >+</button>
                     </div>
                 </div>
 
-                <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200 space-y-3">
-                    <div class="flex justify-between text-sm text-gray-600">
+                <div class="bg-neutral-950 p-4 rounded-2xl border border-neutral-800 space-y-3">
+                    <div class="flex justify-between text-sm text-gray-300">
                         <span>سعر القطعة الأساسي:</span>
                         <span>${unitPrice.toLocaleString('ar-EG')} ج.م</span>
                     </div>
 
-                    <div class="flex justify-between text-sm text-gray-600">
+                    <div class="flex justify-between text-sm text-gray-300">
                         <span>إجمالي المنتجات (${qty}):</span>
                         <span>${productsTotal.toLocaleString('ar-EG')} ج.م</span>
                     </div>
 
                     ${isSunBadge ? `
-                        <div class="flex justify-between text-sm text-gray-600">
+                        <div class="flex justify-between text-sm text-gray-300">
                             <span>
                                 رسوم صن بيدج (${qty} × ${productSunBadgeFee.toLocaleString('ar-EG')}):
                             </span>
@@ -5137,14 +5138,14 @@ const grandTotal = productsTotal + sunBadgeTotal;
                         </div>
                     ` : ''}
 
-                    <div class="flex justify-between text-base font-black text-gray-900 border-t border-gray-200 pt-3">
+                    <div class="flex justify-between text-base font-black text-white border-t border-neutral-800 pt-3">
                         <span>الإجمالي:</span>
                         <span class="text-amber-700 font-extrabold text-lg">
                             ${grandTotal.toLocaleString('ar-EG')} ج.م
                         </span>
                     </div>
 
-                    <p class="text-xs text-gray-500 leading-6">
+                    <p class="text-xs text-gray-400 leading-6">
                         رسوم صن بيدج محسوبة لكل قطعة حسب الرسوم المسجلة للمنتج. قماش جاكوار بدون رسوم صن بيدج.
                     </p>
                     
@@ -5152,7 +5153,7 @@ const grandTotal = productsTotal + sunBadgeTotal;
     <button
         type="button"
         onclick="confirmAddToCart(false)"
-        class="w-full bg-white hover:bg-gray-50 text-gray-800 font-extrabold py-3.5 rounded-xl border border-gray-300 transition shadow-sm text-sm"
+        class="w-full bg-neutral-900 hover:bg-neutral-950 text-gray-100 font-extrabold py-3.5 rounded-xl border border-gray-300 transition shadow-sm text-sm"
     >
         <i class="fas fa-cart-plus ml-1"></i>
         إضافة للسلة
@@ -5843,6 +5844,9 @@ function openCheckoutModal() {
 
     if (checkoutModal) {
         checkoutModal.classList.remove('hidden');
+        checkoutModal.style.display = 'flex';
+        checkoutModal.style.zIndex = '70';
+        checkoutModal.setAttribute('aria-hidden', 'false');
     } else {
         console.error('عنصر checkout-modal غير موجود');
         return;
@@ -6798,9 +6802,11 @@ async function submitDepositOrder() {
 
 
 function closeCheckoutModal() {
-    document
-        .getElementById('checkout-modal')
-        .classList.add('hidden');
+    const modal = document.getElementById('checkout-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
+    modal.setAttribute('aria-hidden', 'true');
 }
 
 async function submitReceiptOrder() {
@@ -19602,8 +19608,8 @@ function printAccountingExpenses() {
 
 <!-- PRODUCT DETAIL & CUSTOMIZER MODAL -->
 <div id="product-detail-modal"
-     class="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-    <div class="bg-white border border-gray-200 rounded-3xl max-w-4xl w-full p-4 sm:p-6 space-y-5 max-h-[94vh] overflow-y-auto relative text-right shadow-2xl text-gray-900">
+     class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-3xl max-w-4xl w-full p-4 sm:p-6 space-y-5 max-h-[94vh] overflow-y-auto relative text-right shadow-2xl text-white">
         <button onclick="closeProductModal()"
                 class="absolute left-3 top-3 z-10 text-gray-600 hover:text-black bg-gray-100 hover:bg-gray-200 w-9 h-9 rounded-full flex items-center justify-center shadow-sm">
             <i class="fas fa-times"></i>
