@@ -69,8 +69,14 @@
         .product-panel .text-gray-900,.product-panel .text-gray-800,.product-panel .text-gray-700,.product-panel .text-gray-600,.product-panel .text-gray-500{color:#eee!important}
         .product-panel .bg-white,.product-panel .bg-amber-50,.product-panel .bg-gray-50{background:#202020!important}
         .product-panel .border-gray-100,.product-panel .border-gray-200,.product-panel .border-amber-200,.product-panel .product-faq{border-color:#3a3a3a!important}
-        .united-product-image-wrap{position:relative;background:#171717!important;border-color:#333!important}
-        .united-product-watermark{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-18deg);max-width:90%;padding:7px 14px;border:2px solid rgba(255,255,255,.72);border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font-size:clamp(18px,4vw,34px);font-weight:900;letter-spacing:2px;text-shadow:0 2px 5px #000;white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none}
+        .united-product-image-wrap{position:relative;background:#050505!important;border-color:#333!important}
+        .united-product-watermark{position:absolute;z-index:5;right:12px;bottom:12px;left:auto;top:auto;transform:none;display:inline-flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:5px 9px;border:1px solid rgba(212,175,55,.8);border-radius:10px;background:rgba(0,0,0,.82);color:#fff;font-size:clamp(12px,2vw,16px);font-weight:900;letter-spacing:.5px;text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none}
+        .united-product-watermark img{width:34px;height:34px;flex:0 0 34px;object-fit:cover;object-position:center;border-radius:6px;border:1px solid rgba(212,175,55,.55)}
+        .other-product-card{background:#050505!important;color:#fff!important;border-color:rgba(212,175,55,.45)!important}
+        .other-product-card h3{color:#fff!important}
+        .other-product-card .other-product-price{color:#D4AF37!important}
+        .product-faq summary{color:#fff!important}
+        .gold{color:#D4AF37!important}
         img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 
         .product-faq {
@@ -694,6 +700,28 @@
 
             const productImages = getProductImageList(item);
 
+            // استخدم صورة الغلاف الأصلية المحفوظة للمنتج أولاً،
+            // ثم اعرض باقي الصور كصور مصغرة منفصلة.
+            const legacyMainImage =
+                item.image_url ||
+                item.imageUrl ||
+                item.image ||
+                '';
+
+            if (legacyMainImage) {
+                const remainingImages = productImages.filter(
+                    function(image) {
+                        return image !== legacyMainImage;
+                    }
+                );
+                productImages.splice(
+                    0,
+                    productImages.length,
+                    legacyMainImage,
+                    ...remainingImages
+                );
+            }
+
             const product = {
                 id: item.id,
 
@@ -769,7 +797,7 @@
                                     class="w-full object-contain cursor-zoom-in"
                                     style="height:clamp(280px,48vw,570px);"
                                     title="اضغط لعرض الصورة بالحجم الكامل">
-                                ${product.sku ? `<span class="united-product-watermark">${safe(product.sku)}</span>` : ''}
+                                ${product.sku ? `<span class="united-product-watermark"><img src="/united-logo.jpg" alt="" aria-hidden="true"><span>${safe(product.sku)}</span></span>` : ''}
                             </div>
                         </div>
                         <p class="mt-3 text-center text-xs text-gray-400">اضغط على أي صورة مصغرة لعرضها بالحجم الكامل</p>
@@ -945,9 +973,9 @@
                                     return `
                                         <a
                                             href="/product.html?id=${encodeURIComponent(otherProduct.id)}"
-                                            class="block overflow-hidden rounded-2xl border border-gray-200 bg-white hover:border-amber-500 transition shadow-sm"
+                                            class="other-product-card block overflow-hidden rounded-2xl border hover:border-amber-500 transition shadow-sm"
                                         >
-                                            <div class="h-36 sm:h-48 overflow-hidden bg-gray-50">
+                                            <div class="h-36 sm:h-48 overflow-hidden bg-black">
                                                 <img
                                                     src="${safe(otherImage)}"
                                                     alt="${safe(otherTitle)}"
