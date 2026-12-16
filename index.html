@@ -252,6 +252,123 @@
       }
     </style>
 
+
+    <!-- UNITED MOBILE STOREFRONT: edge-to-edge products and compact first screen -->
+    <style id="united-mobile-storefront">
+      @media(max-width:480px) {
+        html, body, #app-viewport, #view-store { width:100%; max-width:100%; overflow-x:hidden; }
+        #live-visitors-counter, #gift-board { display:none !important; }
+
+        /* Remove the narrow centered container and black side gutters. */
+        #best-sellers-section,
+        #catalog-section {
+          width:100% !important;
+          max-width:none !important;
+          margin-left:0 !important;
+          margin-right:0 !important;
+          padding-left:0 !important;
+          padding-right:0 !important;
+        }
+        #best-sellers-section { padding-top:14px !important; padding-bottom:22px !important; }
+        #catalog-section { padding-top:22px !important; padding-bottom:24px !important; }
+        #best-sellers-section > .mb-6,
+        #catalog-section > .flex:first-child {
+          padding-left:12px !important;
+          padding-right:12px !important;
+          margin-bottom:12px !important;
+        }
+        #best-sellers-grid,
+        #products-grid-container {
+          width:100% !important;
+          max-width:none !important;
+          padding-left:5px !important;
+          padding-right:5px !important;
+          margin:0 !important;
+          grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+          gap:7px !important;
+        }
+        #best-sellers-grid > *,
+        #products-grid-container > * { min-width:0 !important; width:100% !important; }
+        #best-sellers-grid .product-card,
+        #products-grid-container .product-card {
+          width:100% !important;
+          border-radius:12px !important;
+          border-color:rgba(212,175,55,.3) !important;
+        }
+        #best-sellers-grid .product-card > div:first-child > .relative,
+        #products-grid-container .product-card > div:first-child > .relative {
+          height:clamp(138px,42vw,178px) !important;
+        }
+
+        /* Shorten the hero so customers reach products immediately. */
+        #view-store > .relative.bg-neutral-950 {
+          padding-top:8px !important;
+          padding-bottom:8px !important;
+        }
+        #view-store .united-hero {
+          border-left:0 !important;
+          border-right:0 !important;
+          border-radius:0 !important;
+        }
+        #view-store .united-hero > .grid {
+          min-height:0 !important;
+          gap:5px !important;
+          padding:8px 10px 10px !important;
+          grid-template-columns:minmax(0,1fr) !important;
+        }
+        #view-store .united-hero-collage {
+          min-height:178px !important;
+          height:178px !important;
+          max-width:100% !important;
+          margin:0 auto !important;
+        }
+        #view-store .united-hero-photo { border-radius:12px !important; }
+        #view-store .united-hero-stamp { top:44% !important; }
+        #view-store .united-hero .order-2 {
+          padding:0 3px !important;
+          text-align:center !important;
+        }
+        #view-store .united-hero .order-2 > .inline-flex {
+          margin:0 auto 5px !important;
+          padding:4px 9px !important;
+          gap:7px !important;
+        }
+        #view-store .united-hero .order-2 > .inline-flex img {
+          width:30px !important;
+          height:30px !important;
+        }
+        #view-store .united-hero .order-2 > p:first-of-type {
+          font-size:11px !important;
+          margin:2px 0 4px !important;
+        }
+        #view-store .united-hero h2 {
+          font-size:25px !important;
+          line-height:1.15 !important;
+          margin:3px 0 !important;
+        }
+        #view-store .united-hero .order-2 > p:nth-of-type(2),
+        #view-store .united-hero .order-2 > .flex.flex-wrap.gap-4 {
+          display:none !important;
+        }
+        #view-store .united-hero .order-2 > .flex.flex-wrap.gap-3 {
+          justify-content:center !important;
+          gap:7px !important;
+          margin-top:8px !important;
+        }
+        #view-store .united-hero .order-2 > .flex.flex-wrap.gap-3 a,
+        #view-store .united-hero .order-2 > .flex.flex-wrap.gap-3 button {
+          padding:8px 12px !important;
+          font-size:12px !important;
+          border-radius:9px !important;
+        }
+        #view-store > .relative.bg-neutral-950 > .w-full > .flex.flex-wrap.gap-3 {
+          display:none !important;
+        }
+        #best-sellers-heading { font-size:21px !important; }
+        #best-sellers-section .mb-6 p { font-size:11px !important; }
+      }
+    </style>
+
 </head>
     <body class="min-h-screen flex flex-col justify-between">
 
