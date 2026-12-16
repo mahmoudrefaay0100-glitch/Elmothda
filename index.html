@@ -9007,7 +9007,7 @@ function renderAdminOrders() {
                 ${money(total)}
             </div>
 
-            <div class="text-xs text-gray-300 mt-2 space-y-1">
+            <div class="text-xs text-gray-700 mt-2 space-y-1">
                 <div>
                     المنتجات:
                     ${money(subtotal)}
@@ -9026,22 +9026,22 @@ function renderAdminOrders() {
         `;
 
         return `
-            <tr data-order-status="${escapeHtml(status)}" data-payment-status="${escapeHtml(paymentStatus)}" class="hover:bg-neutral-950 transition">
+            <tr data-order-status="${escapeHtml(status)}" data-payment-status="${escapeHtml(paymentStatus)}" class="bg-white text-black hover:bg-gray-100 transition">
 
-                <td class="p-4 font-bold text-white">
+                <td class="p-4 font-bold text-black">
                     ${escapeHtml(orderId)}
                 </td>
 
-                <td class="p-4">
-                    <div class="font-bold text-white">
+                <td class="p-4 text-black">
+                    <div class="font-bold text-black">
                         ${escapeHtml(customerName)}
                     </div>
-                    <div class="text-brand-amber">
+                    <div class="text-black font-semibold">
                         ${escapeHtml(customerPhone)}
                     </div>
                 </td>
 
-                <td class="p-4">
+                <td class="p-4 text-black font-medium">
                     ${escapeHtml(customerGov)}
                     ${customerCity ? ` - ${escapeHtml(customerCity)}` : ''}
                 </td>
