@@ -469,6 +469,11 @@
             <button type="button" onclick="toggleSiteMenu(false)" class="w-10 h-10 rounded-full bg-neutral-900 text-white hover:text-brand-amber" aria-label="إغلاق القائمة"><i class="fas fa-times"></i></button>
         </div>
         <nav class="p-4 space-y-2">
+            <button type="button" onclick="toggleSiteMenu(false); switchView('store'); window.scrollTo({top:0,behavior:'smooth'})" class="w-full flex items-center gap-3 p-4 rounded-xl bg-gradient-to-l from-[#8B1E2B]/35 to-neutral-900 hover:from-[#8B1E2B]/55 text-white text-right border border-brand-amber/40"><i class="fas fa-house text-brand-amber w-5"></i><span class="font-bold">الصفحة الرئيسية</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
+            <button type="button" onclick="scrollToSection('categories-section'); toggleSiteMenu(false)" class="w-full flex items-center gap-3 p-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-layer-group text-brand-amber w-5"></i><span class="font-bold">أقسام الموقع</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
+            <button type="button" onclick="scrollToSection('homepage-offers-section'); toggleSiteMenu(false)" class="w-full flex items-center gap-3 p-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-tags text-brand-amber w-5"></i><span class="font-bold">العروض والخصومات</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
+            <div class="pt-2 pb-1 px-2 text-xs font-extrabold text-brand-amber">تصفح الأقسام</div>
+            <div id="site-menu-category-links" class="space-y-2"></div>
             <button type="button" onclick="openShippingPolicy()" class="w-full flex items-center gap-3 p-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-truck text-brand-amber w-5"></i><span class="font-bold">سياسة الشحن</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
             <button type="button" onclick="openReturnPolicy()" class="w-full flex items-center gap-3 p-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-rotate-left text-brand-amber w-5"></i><span class="font-bold">سياسة الاستبدال والاسترجاع</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
             <button type="button" onclick="openAllProducts()" class="w-full flex items-center gap-3 p-4 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-couch text-brand-amber w-5"></i><span class="font-bold">كل المنتجات</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>
@@ -4556,6 +4561,13 @@ async function saveWhatsAppNotificationSettings() {
             const pillsBar = document.getElementById('category-pills-bar');
             if (!container) return;
             const visibleCategories = appState.categories.filter(c => c.visible).sort((a,b) => a.order - b.order);
+            const menuCategories = document.getElementById('site-menu-category-links');
+            if (menuCategories) {
+                menuCategories.innerHTML = visibleCategories.map(cat => {
+                    const safeName = String(cat.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    return '<button type="button" onclick="filterCategory(\'' + safeName + '\'); toggleSiteMenu(false)" class="w-full flex items-center gap-3 p-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-right border border-neutral-800"><i class="fas fa-couch text-brand-amber w-5"></i><span class="font-bold text-sm">' + cat.name + '</span><i class="fas fa-chevron-left mr-auto text-gray-500"></i></button>';
+                }).join('');
+            }
             container.innerHTML = visibleCategories.map(cat => `
                 <div onclick="filterCategory('${cat.name}')" class="group bg-neutral-900 border border-neutral-800 hover:border-brand-amber rounded-2xl p-3 text-center cursor-pointer transition transform hover:-translate-y-1 shadow-md">
                     <div class="w-14 h-14 mx-auto rounded-full overflow-hidden mb-2 border border-brand-amber/30 p-0.5">
