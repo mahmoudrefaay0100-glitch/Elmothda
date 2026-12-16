@@ -13143,9 +13143,10 @@ appState.products = (data.products || []).map(p => {
         oldPrice: Number(p.old_price ?? p.oldPrice) || 0,
         sku: p.sku || '',
 
-        images: p.image_url
-            ? [p.image_url]
-            : (Array.isArray(p.images) ? p.images : []),
+        images: Array.isArray(p.images) && p.images.length
+            ? [...new Set(p.images.filter(url => typeof url === 'string' && url.trim()))]
+            : (p.image_url ? [p.image_url] : []),
+        image_url: p.image_url || (Array.isArray(p.images) ? p.images[0] : '') || '',
 
         description: p.description || '',
         dimensions: p.dimensions || '',
