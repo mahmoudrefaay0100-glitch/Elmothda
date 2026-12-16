@@ -79,6 +79,17 @@
         }
         .wine-gradient { background: linear-gradient(135deg, #8B1E2B 0%, #67131E 100%); }
         .amber-gradient { background: linear-gradient(135deg, #E87A18 0%, #D4AF37 100%); }
+        .united-hero-collage{position:relative;min-height:390px;max-width:620px;width:100%;margin-inline:auto}
+        .united-hero-photo{position:absolute;overflow:hidden;border:3px solid rgba(212,175,55,.55);border-radius:26px;box-shadow:0 24px 55px rgba(0,0,0,.5);background:#171717}
+        .united-hero-photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s}
+        .united-hero-photo:hover img{transform:scale(1.06)}
+        .united-hero-main{inset:2% 12% 17% 2%;transform:rotate(-3deg)}
+        .united-hero-side{width:39%;height:43%;left:0;top:0;transform:rotate(-7deg)}
+        .united-hero-bottom{width:48%;height:42%;right:0;bottom:0;transform:rotate(5deg)}
+        .united-hero-stamp{position:absolute;right:3%;top:52%;display:flex;align-items:center;gap:9px;padding:12px 17px;border-radius:16px;background:linear-gradient(135deg,#8B1E2B,#4d1018);border:1px solid #D4AF37;color:#fff;font-weight:900;box-shadow:0 12px 35px #0008}
+        .united-hero-stamp i{color:#f4c45c;font-size:20px}
+        @media(max-width:1023px){.united-hero-collage{min-height:330px;max-width:520px}.united-hero-main{inset:2% 12% 15% 2%}}
+        @media(max-width:480px){.united-hero-collage{min-height:270px}.united-hero-photo{border-width:2px;border-radius:18px}.united-hero-stamp{font-size:11px;padding:8px 11px;top:49%}}
         .product-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
         .product-card:hover {
             transform: translateY(-6px);
@@ -371,19 +382,32 @@
             <div class="relative bg-neutral-950 overflow-hidden py-6 md:py-10 border-b border-neutral-800">
                 <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-brand-wine/20 via-neutral-950 to-neutral-950"></div>
                 <div class="max-w-7xl mx-auto px-3 sm:px-6 relative z-10">
-                    <div class="relative w-full aspect-[16/7] min-h-[250px] sm:min-h-[360px] overflow-hidden mx-auto rounded-3xl border border-brand-amber/50 shadow-2xl bg-black isolate">
-                        <img id="hero-banner-img" src="hero-furniture.jpg" alt="أثاث رتان وأثاث خارجي من المتحدة للرتان والأثاث" class="absolute inset-0 w-full h-full object-cover object-center" fetchpriority="high" decoding="async">
-                        <div class="absolute inset-0 bg-gradient-to-l from-black/90 via-black/45 to-black/10"></div>
-                        <div class="absolute inset-0 flex flex-col justify-center items-start text-right p-5 sm:p-10 md:p-14">
-                            <div class="flex items-center gap-3 mb-4">
-                                <img src="united-logo.jpg" alt="شعار المتحدة" class="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-white p-1 border-2 border-brand-amber shadow-xl object-contain">
-                                <span class="text-brand-amber text-sm sm:text-lg font-extrabold">المتحدة للرتان والأثاث</span>
+                    <div class="united-hero relative w-full overflow-hidden rounded-[2rem] border border-brand-amber/40 bg-[#120d0d] shadow-2xl">
+                        <div class="absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(232,122,24,.22),transparent_35%),linear-gradient(115deg,#160b0d,#080808)]"></div>
+                        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-[1.05fr_.95fr] gap-6 lg:gap-10 items-center p-5 sm:p-8 lg:p-12 min-h-[520px]">
+                            <div class="order-2 lg:order-1 text-right">
+                                <div class="inline-flex items-center gap-3 rounded-full border border-brand-amber/40 bg-black/35 px-4 py-2 mb-5">
+                                    <img src="united-logo.jpg" alt="شعار المتحدة" class="w-12 h-12 rounded-full bg-white p-1 border border-brand-amber object-contain">
+                                    <span class="text-brand-amber font-extrabold">المتحدة للرتان والأثاث</span>
+                                </div>
+                                <p class="text-brand-amber text-sm sm:text-base font-black tracking-wide mb-3">تصنيع • تشطيب • توريد</p>
+                                <h2 class="text-white text-4xl sm:text-5xl xl:text-6xl font-black leading-[1.2]">خلّي مكانك<br><span class="gold-gradient-text">يحكي عن أناقته</span></h2>
+                                <p class="text-gray-200 text-base sm:text-xl font-bold leading-relaxed mt-5 max-w-xl">أطقم رتان وأثاث خارجي بتصميمات مميزة للكافيهات والمطاعم والفنادق والحدائق والروف.</p>
+                                <div class="flex flex-wrap gap-3 mt-7">
+                                    <a href="https://wa.me/201042056121" target="_blank" rel="noopener" class="amber-gradient text-black font-extrabold px-7 py-3.5 rounded-xl shadow-lg hover:scale-[1.02] transition"><i class="fab fa-whatsapp ml-2"></i> اطلب عرض سعر</a>
+                                    <button onclick="scrollToSection('catalog-section')" class="bg-white/10 border border-white/30 hover:border-brand-amber text-white font-bold px-7 py-3.5 rounded-xl transition">اكتشف منتجاتنا <i class="fas fa-arrow-left mr-2"></i></button>
+                                </div>
+                                <div class="flex flex-wrap gap-4 sm:gap-7 mt-8 text-xs sm:text-sm text-gray-300 font-bold">
+                                    <span><i class="fas fa-check-circle text-brand-amber ml-2"></i>تصنيع حسب الطلب</span>
+                                    <span><i class="fas fa-check-circle text-brand-amber ml-2"></i>توريد للمشروعات</span>
+                                    <span><i class="fas fa-check-circle text-brand-amber ml-2"></i>تشطيب متقن</span>
+                                </div>
                             </div>
-                            <h2 class="text-white text-3xl sm:text-5xl md:text-6xl font-black leading-tight max-w-3xl">أثاث يليق بمكانك… وجودة تعيش معاك</h2>
-                            <p class="text-gray-100 text-sm sm:text-xl font-bold mt-4 max-w-2xl leading-relaxed">تصنيع وتشطيب وتوريد أثاث الرتان والأثاث الخارجي للكافيهات والمطاعم والفنادق والحدائق.</p>
-                            <div class="flex flex-wrap gap-3 mt-6">
-                                <a href="https://wa.me/201042056121" target="_blank" rel="noopener" class="amber-gradient text-black font-extrabold px-6 py-3 rounded-xl shadow-lg"><i class="fab fa-whatsapp ml-2"></i> اطلب عرض سعر</a>
-                                <button onclick="scrollToSection('catalog-section')" class="bg-white/10 border border-white/40 text-white font-bold px-6 py-3 rounded-xl">تصفح المنتجات</button>
+                            <div class="order-1 lg:order-2 united-hero-collage">
+                                <div class="united-hero-photo united-hero-main"><img src="hero-furniture.jpg" alt="جلسة رتان خارجية من المتحدة" fetchpriority="high"></div>
+                                <div class="united-hero-photo united-hero-side"><img src="home-background.jpg" alt="أثاث خارجي وتجهيزات رتان"></div>
+                                <div class="united-hero-photo united-hero-bottom"><img id="hero-product-photo" src="hero-furniture.jpg" alt="منتجات المتحدة للرتان"></div>
+                                <div class="united-hero-stamp"><i class="fas fa-couch"></i><span>تفاصيل تصنع الفرق</span></div>
                             </div>
                         </div>
                     </div>
@@ -3000,7 +3024,16 @@ async function loadGiftBoard() {
         track.innerHTML = '<span class="text-amber-100">🎁 لوحة الهدايا بتتحدث تلقائيًا مع تسجيل الطلبات.</span>';
     }
 }
+function renderHeroShowcase() {
+    const image = document.getElementById('hero-product-photo');
+    if (!image) return;
+    const product = (Array.isArray(appState.products) ? appState.products : [])
+        .find(item => item.visible !== false && (item.images?.[0] || item.image_url));
+    if (product) image.src = product.images?.[0] || product.image_url;
+}
+
 function renderAllViews() {
+    renderHeroShowcase();
     renderSiteSettings();
     renderCategoriesGrid();
     renderProductsGrid();
@@ -13092,7 +13125,9 @@ appState.products = (data.products || []).map(p => {
         sunbadgeFee: safeSunbadgeFee,
 
         visible: p.visible !== false,
-        featured: p.featured === true
+        featured: p.featured === true,
+        is_distinguished: p.is_distinguished === true,
+        is_popular: p.is_popular === true
     };
 });
 
