@@ -8903,10 +8903,10 @@ function renderAdminOrders() {
                 return `
                     <div class="mb-1">
                         ${title} (×${qty})
-                        ${upholstery ? `<div class="text-xs text-gray-400">التنجيد: ${upholstery}</div>` : ''}
-                        ${item.cushionColor ? `<div class="text-xs text-gray-400">لون التنجيد: ${item.cushionColor}</div>` : ''}
-                        ${item.wickerColor ? `<div class="text-xs text-gray-400">لون مشدود الرتان/الدوبار: ${item.wickerColor}</div>` : ''}
-                        ${item.frameColor ? `<div class="text-xs text-gray-400">لون الشاسيه الحديد: ${item.frameColor}</div>` : ''}
+                        ${upholstery ? `<div class="text-xs text-gray-200">التنجيد: ${upholstery}</div>` : ''}
+                        ${item.cushionColor ? `<div class="text-xs text-gray-200">لون التنجيد: ${item.cushionColor}</div>` : ''}
+                        ${item.wickerColor ? `<div class="text-xs text-gray-200">لون مشدود الرتان/الدوبار: ${item.wickerColor}</div>` : ''}
+                        ${item.frameColor ? `<div class="text-xs text-gray-200">لون الشاسيه الحديد: ${item.frameColor}</div>` : ''}
                     </div>
                 `;
             }).join('')
@@ -9026,22 +9026,22 @@ function renderAdminOrders() {
         `;
 
         return `
-            <tr data-order-status="${escapeHtml(status)}" data-payment-status="${escapeHtml(paymentStatus)}" class="bg-white text-black hover:bg-gray-100 transition">
+            <tr data-order-status="${escapeHtml(status)}" data-payment-status="${escapeHtml(paymentStatus)}" class="bg-black text-white hover:bg-neutral-900 transition">
 
-                <td class="p-4 font-bold text-black">
+                <td class="p-4 font-bold text-white">
                     ${escapeHtml(orderId)}
                 </td>
 
-                <td class="p-4 text-black">
-                    <div class="font-bold text-black">
+                <td class="p-4 text-white">
+                    <div class="font-bold text-white">
                         ${escapeHtml(customerName)}
                     </div>
-                    <div class="text-black font-semibold">
+                    <div class="text-white font-semibold">
                         ${escapeHtml(customerPhone)}
                     </div>
                 </td>
 
-                <td class="p-4 text-black font-medium">
+                <td class="p-4 text-white font-medium">
                     ${escapeHtml(customerGov)}
                     ${customerCity ? ` - ${escapeHtml(customerCity)}` : ''}
                 </td>
