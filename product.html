@@ -261,6 +261,13 @@
 
 
     function getProductImageList(item) {
+        const legacyImage = String(
+            item.image_url ||
+            item.imageUrl ||
+            item.image ||
+            ''
+        ).trim();
+
         let images = [];
 
         if (Array.isArray(item.images)) {
@@ -269,17 +276,18 @@
             });
         }
 
-        const legacyImage =
-            item.image_url ||
-            item.imageUrl ||
-            item.image ||
-            '';
-
-        if (!images.length && legacyImage) {
-            images.push(legacyImage);
+        // اجعل صورة الغلاف الأساسية أول صورة في معرض المنتج.
+        if (legacyImage) {
+            images = images.filter(function(image) {
+                return image.trim() !== legacyImage;
+            });
+            images.unshift(legacyImage);
         }
 
-        return images;
+        // إزالة التكرار مع الحفاظ على ترتيب الصور.
+        return images.filter(function(image, index) {
+            return images.indexOf(image) === index;
+        });
     }
 
 
