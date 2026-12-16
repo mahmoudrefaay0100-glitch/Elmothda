@@ -44,6 +44,16 @@
     </script>
     
     <style>
+        body.admin-mode { background:#090909; }
+        body.admin-mode > #top-announcement,
+        body.admin-mode > header,
+        body.admin-mode > footer { display:none !important; }
+        body.admin-mode #app-viewport > :not(#view-admin-dashboard):not(#view-admin-login):not(#view-admin-product-editor):not(#view-admin-offer-editor) { display:none !important; }
+        body.admin-mode #app-viewport { min-height:100vh; }
+        body.admin-mode #view-admin-dashboard { display:block !important; }
+        .admin-order-stat { background:linear-gradient(145deg,#1b1b1b,#101010); border:1px solid #343434; border-radius:16px; padding:16px; }
+        .admin-order-stat strong { display:block; color:#fff; font-size:1.35rem; font-weight:900; margin-top:6px; }
+        .admin-orders-toolbar input,.admin-orders-toolbar select { min-height:44px; }
         body {
             font-family: 'Tajawal', sans-serif;
             background-color: #0d0d0d;
@@ -361,20 +371,21 @@
             </section>
             <div class="relative bg-neutral-950 overflow-hidden py-6 md:py-10 border-b border-neutral-800">
                 <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-brand-wine/20 via-neutral-950 to-neutral-950"></div>
-                <div class="max-w-5xl mx-auto px-3 sm:px-6 relative z-10">
-                    <div class="relative w-full max-w-[760px] aspect-square overflow-hidden mx-auto rounded-2xl border border-brand-amber/50 shadow-2xl bg-black isolate">
-                        <img
-                            id="hero-banner-img"
-                            src="united-home-hero-publish.jpg"
-                            alt="المتحدة للرتان والأثاث - خصم 10% على أثاث الكافيهات والمطاعم والفنادق"
-                            class="absolute inset-0 w-full h-full object-contain object-center"
-                            style="filter:none; image-rendering:auto; background:#080808;"
-                            fetchpriority="high"
-                            decoding="async"
-                        >
-                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
-                            <span dir="ltr" class="block whitespace-nowrap text-[clamp(10rem,39vw,23rem)] leading-none font-black tracking-[-0.085em] text-amber-300/70" style="-webkit-text-stroke:3px rgba(92,53,8,.95);text-shadow:0 5px 0 #3b2508,0 0 24px rgba(255,190,70,.8),0 12px 24px rgba(0,0,0,.95);mix-blend-mode:screen;transform:translateY(1%);">10%</span>
-                            <span dir="rtl" class="absolute top-[7%] left-[6%] text-[clamp(2.4rem,8vw,5.5rem)] font-black text-amber-300" style="-webkit-text-stroke:1.5px #5b3509;text-shadow:0 4px 0 #3b2508,0 0 18px rgba(255,190,70,.9);">خصم</span>
+                <div class="max-w-7xl mx-auto px-3 sm:px-6 relative z-10">
+                    <div class="relative w-full aspect-[16/7] min-h-[250px] sm:min-h-[360px] overflow-hidden mx-auto rounded-3xl border border-brand-amber/50 shadow-2xl bg-black isolate">
+                        <img id="hero-banner-img" src="hero-furniture.jpg" alt="أثاث رتان وأثاث خارجي من المتحدة للرتان والأثاث" class="absolute inset-0 w-full h-full object-cover object-center" fetchpriority="high" decoding="async">
+                        <div class="absolute inset-0 bg-gradient-to-l from-black/90 via-black/45 to-black/10"></div>
+                        <div class="absolute inset-0 flex flex-col justify-center items-start text-right p-5 sm:p-10 md:p-14">
+                            <div class="flex items-center gap-3 mb-4">
+                                <img src="united-logo.jpg" alt="شعار المتحدة" class="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-white p-1 border-2 border-brand-amber shadow-xl object-contain">
+                                <span class="text-brand-amber text-sm sm:text-lg font-extrabold">المتحدة للرتان والأثاث</span>
+                            </div>
+                            <h2 class="text-white text-3xl sm:text-5xl md:text-6xl font-black leading-tight max-w-3xl">أثاث يليق بمكانك… وجودة تعيش معاك</h2>
+                            <p class="text-gray-100 text-sm sm:text-xl font-bold mt-4 max-w-2xl leading-relaxed">تصنيع وتشطيب وتوريد أثاث الرتان والأثاث الخارجي للكافيهات والمطاعم والفنادق والحدائق.</p>
+                            <div class="flex flex-wrap gap-3 mt-6">
+                                <a href="https://wa.me/201042056121" target="_blank" rel="noopener" class="amber-gradient text-black font-extrabold px-6 py-3 rounded-xl shadow-lg"><i class="fab fa-whatsapp ml-2"></i> اطلب عرض سعر</a>
+                                <button onclick="scrollToSection('catalog-section')" class="bg-white/10 border border-white/40 text-white font-bold px-6 py-3 rounded-xl">تصفح المنتجات</button>
+                            </div>
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-3 justify-center pt-5">
@@ -432,38 +443,17 @@
                 <div id="products-grid-container" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6"></div>
             </div>
 
-            <!-- Commercial Projects Promotional Banner -->
+            <!-- Commercial Projects Section -->
             <section id="commercial-projects" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <div class="relative rounded-3xl wine-gradient overflow-hidden border border-brand-amber/40 shadow-2xl">
-                    <div class="absolute -left-16 -top-16 w-72 h-72 bg-brand-amber/10 rounded-full blur-3xl pointer-events-none"></div>
-                    <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8 items-stretch p-4 sm:p-6">
-                        <div class="relative min-h-[250px] sm:min-h-[340px] rounded-2xl overflow-hidden border border-brand-amber/40">
-                            <img src="hero-furniture.jpg" alt="طقم أثاث رتان من المتحدة للرتان والأثاث" loading="lazy" class="absolute inset-0 w-full h-full object-cover object-center">
-                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/10"></div>
-                            <div class="absolute bottom-4 right-4 left-4">
-                                <span class="inline-flex items-center bg-black/70 text-white text-sm sm:text-base font-extrabold px-4 py-2 rounded-xl border border-brand-amber/60">
-                                    أطقم رتان وأثاث خارجي للمشروعات
-                                </span>
-                            </div>
-                        </div>
-                        <div class="flex flex-col items-center justify-center text-center bg-neutral-950/45 rounded-2xl border border-white/10 p-6 sm:p-8">
-                            <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-white p-2 border-4 border-brand-amber shadow-xl mb-4">
-                                <img src="united-logo.jpg" alt="شعار المتحدة للرتان والأثاث" loading="lazy" class="w-full h-full object-contain rounded-full">
-                            </div>
-                            <h3 class="text-2xl sm:text-3xl font-black text-white">المتحدة للرتان والأثاث</h3>
-                            <div class="my-4 amber-gradient text-black rounded-2xl px-7 py-3 shadow-lg">
-                                <span class="block text-xs font-extrabold">عرض خاص على تجهيزات المشروعات</span>
-                                <strong class="block text-4xl sm:text-5xl font-black leading-tight">خصم 10%</strong>
-                            </div>
-                            <p class="text-gray-200 text-sm sm:text-base mb-5">للطلبات التجارية وتجهيز المطاعم والكافيهات والفنادق</p>
-                            <div class="flex flex-wrap justify-center gap-3">
-                                <a href="https://wa.me/201042056121?text=أرغب%20في%20الاستفادة%20من%20خصم%2010%25%20لتجهيز%20مشروعي" target="_blank" rel="noopener" class="amber-gradient text-black font-extrabold px-6 py-3 rounded-xl hover:opacity-90 transition shadow-lg text-sm">
-                                    <i class="fab fa-whatsapp ml-2"></i> استفيد بالعرض الآن
-                                </a>
-                                <button onclick="scrollToSection('contact-section')" class="bg-neutral-900 text-white font-bold px-5 py-3 rounded-xl border border-neutral-700 hover:border-brand-amber text-sm">
-                                    تواصل معنا
-                                </button>
-                            </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center rounded-3xl overflow-hidden border border-brand-amber/40 bg-neutral-900 shadow-2xl">
+                    <div class="min-h-[260px] md:min-h-[360px]"><img src="hero-furniture.jpg" alt="أطقم أثاث رتان للمشروعات" loading="lazy" class="w-full h-full min-h-[260px] md:min-h-[360px] object-cover"></div>
+                    <div class="p-6 sm:p-10 text-right" dir="rtl">
+                        <span class="text-brand-amber font-extrabold text-sm">حلول متكاملة للمشروعات</span>
+                        <h3 class="text-2xl sm:text-3xl font-black text-white mt-3">جهّز مشروعك مع المتحدة</h3>
+                        <p class="text-gray-300 leading-8 mt-4">نصنّع ونورد أطقم الرتان والأثاث الخارجي بتشطيبات ومقاسات تناسب الكافيهات والمطاعم والفنادق والقرى السياحية.</p>
+                        <div class="flex flex-wrap gap-3 mt-6">
+                            <a href="https://wa.me/201042056121" target="_blank" rel="noopener" class="amber-gradient text-black font-extrabold px-6 py-3 rounded-xl"><i class="fab fa-whatsapp ml-2"></i> اطلب عرض سعر لمشروعك</a>
+                            <button onclick="scrollToSection('contact-section')" class="border border-neutral-600 text-white font-bold px-5 py-3 rounded-xl">تواصل معنا</button>
                         </div>
                     </div>
                 </div>
@@ -1117,9 +1107,20 @@
 
                 <!-- ORDERS TAB -->
                 <div id="admin-tab-orders" class="space-y-6">
-                    <div class="flex justify-between items-center">
-                        <h3 class="text-xl font-bold text-white"><i class="fas fa-receipt text-brand-amber ml-2"></i> جميع الطلبات المسجلة</h3>
-                        <span class="text-xs text-gray-400" id="total-revenue-display">إجمالي المبيعات: 0 ج.م</span>
+                    <div class="flex flex-wrap justify-between items-center gap-3">
+                        <div><h3 class="text-xl font-bold text-white"><i class="fas fa-receipt text-brand-amber ml-2"></i> إدارة ومتابعة الطلبات</h3><p class="text-xs text-gray-400 mt-1">تابع بيانات العميل والتجهيز والدفع والشحن من مكان واحد.</p></div>
+                        <div class="flex flex-wrap items-center gap-2"><span class="text-xs text-gray-300" id="total-revenue-display">إجمالي المبيعات: 0 ج.م</span><button type="button" onclick="loadAdminOrders()" class="bg-neutral-800 border border-neutral-700 text-white px-4 py-2 rounded-xl text-xs font-bold"><i class="fas fa-rotate ml-1"></i> تحديث الطلبات</button></div>
+                    </div>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="admin-order-stat"><span class="text-xs text-gray-400">كل الطلبات</span><strong id="orders-stat-total">0</strong></div>
+                        <div class="admin-order-stat"><span class="text-xs text-gray-400">طلبات جديدة</span><strong id="orders-stat-new">0</strong></div>
+                        <div class="admin-order-stat"><span class="text-xs text-gray-400">قيد التنفيذ / الشحن</span><strong id="orders-stat-progress">0</strong></div>
+                        <div class="admin-order-stat"><span class="text-xs text-gray-400">تم التسليم</span><strong id="orders-stat-delivered">0</strong></div>
+                    </div>
+                    <div class="admin-orders-toolbar flex flex-col sm:flex-row gap-3 bg-neutral-900 border border-neutral-800 rounded-2xl p-3">
+                        <input id="admin-orders-search" type="search" oninput="renderAdminOrders()" placeholder="ابحث برقم الطلب أو اسم العميل أو الهاتف..." class="flex-1 bg-black border border-neutral-700 rounded-xl px-4 text-white text-sm">
+                        <select id="admin-orders-status-filter" onchange="renderAdminOrders()" class="bg-black border border-neutral-700 rounded-xl px-4 text-white text-sm"><option value="">كل حالات الطلب</option><option value="New">جديد</option><option value="Confirmed">مؤكد</option><option value="Shipped">تم الشحن</option><option value="Delivered">تم التسليم</option><option value="Cancelled">ملغي</option></select>
+                        <select id="admin-orders-payment-filter" onchange="renderAdminOrders()" class="bg-black border border-neutral-700 rounded-xl px-4 text-white text-sm"><option value="">كل حالات الدفع</option><option value="Pending">في انتظار الدفع</option><option value="Partial">عربون مدفوع</option><option value="Paid">مدفوع بالكامل</option><option value="Failed">فشل الدفع</option><option value="Refunded">مسترد</option></select>
                     </div>
                     <div class="overflow-x-auto bg-neutral-900 rounded-2xl border border-neutral-800">
                         <table class="w-full text-right text-xs text-gray-300">
@@ -2781,6 +2782,8 @@ async function saveSunbrellaRate() {
 }        
      
 function switchView(viewName) {
+    const isAdminView = ['admin-login','admin-dashboard','admin-product-editor','admin-offer-editor'].includes(viewName);
+    document.body.classList.toggle('admin-mode', isAdminView);
 
     const views = [
         'view-store',
@@ -4066,8 +4069,8 @@ function renderSiteSettings() {
         s.topAnnouncement || s.top_announcement || '';
     const footerAbout =
         s.footerAbout || s.footer_about || heroSubtitle;
-    // تثبيت بانر خصم 10% للواجهة الرئيسية حتى لا تستبدله إعدادات قديمة محفوظة.
-    const heroImage = 'united-home-hero-publish.jpg';
+    // صورة الواجهة الرئيسية بدون بانر الخصم القديم.
+    const heroImage = 'hero-furniture.jpg';
 
     const setText = (id, value) => {
         const element = document.getElementById(id);
@@ -8585,23 +8588,36 @@ function renderAdminOrders() {
         tbody = document.getElementById('admin-orders-table-body');
     if (!tbody) return;
 
-    const orders = Array.isArray(appState.orders)
-        ? appState.orders
-        : [];
+    const allOrders = Array.isArray(appState.orders) ? appState.orders : [];
+    const search = (document.getElementById('admin-orders-search')?.value || '').trim().toLowerCase();
+    const statusFilter = document.getElementById('admin-orders-status-filter')?.value || '';
+    const paymentFilter = document.getElementById('admin-orders-payment-filter')?.value || '';
+    const getStatus = order => order.status || 'New';
+    const getPayment = order => order.paymentStatus || order.payment_status || 'Pending';
+    const orders = allOrders.filter(order => {
+        const customer = order.customer || {};
+        const haystack = [order.id,order.order_number,order.orderNumber,customer.name,order.customer_name,customer.phone,order.phone].join(' ').toLowerCase();
+        return (!search || haystack.includes(search)) && (!statusFilter || getStatus(order) === statusFilter) && (!paymentFilter || getPayment(order) === paymentFilter);
+    });
+    const stat = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=Number(value||0).toLocaleString('ar-EG'); };
+    stat('orders-stat-total',allOrders.length);
+    stat('orders-stat-new',allOrders.filter(o=>getStatus(o)==='New').length);
+    stat('orders-stat-progress',allOrders.filter(o=>['Confirmed','Shipped'].includes(getStatus(o))).length);
+    stat('orders-stat-delivered',allOrders.filter(o=>getStatus(o)==='Delivered').length);
 
     if (orders.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="9" class="p-8 text-center text-gray-500">
-                    لا توجد طلبات حالياً
-                </td>
+                <td colspan="9" class="p-8 text-center text-gray-500">${allOrders.length ? 'لا توجد طلبات تطابق البحث أو عوامل التصفية.' : 'لا توجد طلبات حالياً'}</td>
             </tr>
         `;
         return;
     }
 
-    const money = value =>
-        (Number(value) || 0).toLocaleString('ar-EG') + ' ج.م';
+    const money = value => (Number(value) || 0).toLocaleString('ar-EG') + ' ج.م';
+    const totalRevenue = allOrders.reduce((sum,order)=>sum+(Number(order.total)||0),0);
+    const revenueEl=document.getElementById('total-revenue-display');
+    if(revenueEl) revenueEl.textContent='إجمالي قيمة الطلبات: '+money(totalRevenue);
 
     tbody.innerHTML = orders.map(order => {
         // بيانات العميل
@@ -8768,7 +8784,7 @@ function renderAdminOrders() {
         `;
 
         return `
-            <tr class="hover:bg-neutral-950 transition">
+            <tr data-order-status="${escapeHtml(status)}" data-payment-status="${escapeHtml(paymentStatus)}" class="hover:bg-neutral-950 transition">
 
                 <td class="p-4 font-bold text-white">
                     ${escapeHtml(orderId)}
