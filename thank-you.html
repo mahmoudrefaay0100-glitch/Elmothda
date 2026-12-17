@@ -245,6 +245,11 @@
                         </div>
 
                         <div class="info-box">
+                            <span>حالة الدفع</span>
+                            <strong id="payment-status">بانتظار التحديث</strong>
+                        </div>
+
+                        <div class="info-box">
                             <span>نسبة الـ Deposit</span>
                             <strong id="deposit-percent">-</strong>
                         </div>
@@ -263,6 +268,17 @@
 
                 </section>
 
+                <!-- Order tracking -->
+                <section class="mb-8 bg-neutral-900 border border-brand-gold/30 rounded-2xl p-5">
+                    <h2 class="text-lg font-black text-brand-amber mb-2">متابعة الأوردر</h2>
+                    <p class="text-sm text-gray-400 mb-4">احتفظ بكود الطلب، ويمكنك تحديث حالة الطلب والدفع من هنا في أي وقت.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="copy-order-code" type="button" class="flex-1 min-w-[130px] bg-neutral-800 border border-neutral-700 rounded-xl px-4 py-3 font-bold">نسخ كود الطلب</button>
+                        <button id="refresh-order-status" type="button" class="flex-1 min-w-[130px] bg-brand-wine rounded-xl px-4 py-3 font-bold">تحديث حالة الطلب</button>
+                    </div>
+                    <p id="tracking-update-message" class="text-xs text-gray-400 mt-3" aria-live="polite"></p>
+                </section>
+
                 <!-- Home -->
                 <a
                     href="/"
@@ -279,6 +295,27 @@
 
     <script>
         'use strict';
+
+        (async function loadThankYouOrder() {
+        const orderCodeFromUrl = new URLSearchParams(window.location.search).get('order');
+        if (orderCodeFromUrl) {
+            try {
+                const response = await fetch('/api/orders?track=' + encodeURIComponent(orderCodeFromUrl), {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: { 'Accept': 'application/json' }
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.success || !result.order) {
+                    throw new Error(result.error || 'تعذر تحميل تفاصيل الطلب');
+                }
+                const orderData = JSON.stringify(result.order);
+                localStorage.setItem('lastOrder', orderData);
+                sessionStorage.setItem('lastOrder', orderData);
+            } catch (error) {
+                console.error('THANK YOU ORDER LOOKUP ERROR:', error);
+            }
+        }
 
         // =====================================
         // أدوات مساعدة
@@ -540,7 +577,8 @@
                     'customer-name',
                     firstAvailable(
                         customer.name,
-                        order.customerName
+                        order.customerName,
+                        order.customer_name
                     )
                 );
 
@@ -783,6 +821,21 @@
                     )
                 );
 
+                const paymentStatusMap = {
+                    pending: 'بانتظار الدفع / التأكيد',
+                    partial: 'تم دفع العربون - يوجد مبلغ متبقٍ',
+                    paid: 'تم الدفع بالكامل',
+                    failed: 'تعذر إتمام الدفع',
+                    refunded: 'تم رد المبلغ'
+                };
+                const paymentStatusValue = String(
+                    firstAvailable(order.paymentStatus, order.payment_status, 'Pending')
+                ).trim();
+                setText(
+                    'payment-status',
+                    paymentStatusMap[paymentStatusValue.toLowerCase()] || paymentStatusValue
+                );
+
                 const depositPercent = firstAvailable(
                     order.depositPercent,
                     order.deposit_percent
@@ -819,6 +872,60 @@
                         : '-'
                 );
 
+                const orderCode = String(firstAvailable(order.order_number, order.orderNumber, order.id, '') || '');
+                const copyButton = getElement('copy-order-code');
+                const refreshButton = getElement('refresh-order-status');
+                const trackingMessage = getElement('tracking-update-message');
+
+                if (copyButton) {
+                    copyButton.addEventListener('click', async function() {
+                        try {
+                            await navigator.clipboard.writeText(orderCode);
+                            if (trackingMessage) trackingMessage.textContent = 'تم نسخ كود الطلب.';
+                        } catch (_) {
+                            if (trackingMessage) trackingMessage.textContent = 'كود الطلب: ' + orderCode;
+                        }
+                    });
+                }
+
+                if (refreshButton) {
+                    refreshButton.addEventListener('click', async function() {
+                        refreshButton.disabled = true;
+                        refreshButton.textContent = 'جاري التحديث...';
+                        try {
+                            const response = await fetch('/api/orders?track=' + encodeURIComponent(orderCode), {
+                                method: 'GET',
+                                cache: 'no-store',
+                                headers: { 'Accept': 'application/json' }
+                            });
+                            const result = await response.json().catch(() => ({}));
+                            if (!response.ok || !result.success || !result.order) {
+                                throw new Error(result.error || 'تعذر تحديث حالة الطلب');
+                            }
+                            const latest = result.order;
+                            const statusMapLatest = {
+                                new: 'جديد',
+                                confirmed: 'مؤكد',
+                                shipped: 'تم الشحن',
+                                delivered: 'تم التسليم',
+                                cancelled: 'ملغي'
+                            };
+                            const latestStatus = String(latest.status || 'New');
+                            setText('order-status', statusMapLatest[latestStatus.toLowerCase()] || latestStatus);
+                            const latestPayment = String(latest.payment_status || 'Pending');
+                            setText('payment-status', paymentStatusMap[latestPayment.toLowerCase()] || latestPayment);
+                            localStorage.setItem('lastOrder', JSON.stringify(latest));
+                            sessionStorage.setItem('lastOrder', JSON.stringify(latest));
+                            if (trackingMessage) trackingMessage.textContent = 'تم تحديث حالة الطلب والدفع بنجاح.';
+                        } catch (error) {
+                            if (trackingMessage) trackingMessage.textContent = error.message || 'تعذر تحديث الحالة الآن.';
+                        } finally {
+                            refreshButton.disabled = false;
+                            refreshButton.textContent = 'تحديث حالة الطلب';
+                        }
+                    });
+                }
+
             } catch (error) {
                 console.error(
                     'THANK YOU PAGE ERROR:',
@@ -831,6 +938,7 @@
                 );
             }
         }
+        })();
     </script>
 
 </body>
