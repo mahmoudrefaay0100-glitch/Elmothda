@@ -8080,26 +8080,34 @@ const orderId = enteredOrderId
         const isCancelled = normalizedStatus === 'cancelled' || normalizedStatus === 'canceled';
         const progressHtml = isCancelled
             ? '<div class="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-5"><i class="fas fa-circle-xmark text-red-400 text-3xl"></i><p class="text-red-400 font-black text-xl mt-2">تم إلغاء الطلب</p><p class="text-gray-300 text-xs mt-2">لو محتاج مساعدة بخصوص الطلب، تواصل مع خدمة عملاء المتحدة.</p></div>'
-            : '<div class="mt-6 flex flex-col gap-3">' +
+            : '<div class="mt-6 flex flex-col items-stretch">' +
                 progressSteps.map((step, index) => {
                     const completed = index <= progressIndex;
                     const current = index === progressIndex;
-                    return '<div class="w-full flex items-center gap-4 rounded-2xl border p-4 text-right transition-all ' +
-                        (current ? 'border-amber-400/70 bg-amber-400/10 shadow-lg shadow-amber-500/5' :
-                         completed ? 'border-green-500/30 bg-green-500/5' :
-                         'border-neutral-800 bg-neutral-900/70') + '">' +
-                        '<div class="w-12 h-12 shrink-0 rounded-xl flex items-center justify-center border ' +
-                            (completed ? 'border-green-400/50 bg-green-500/15 text-green-300' : 'border-neutral-700 bg-black text-gray-500') + '">' +
-                            '<i class="fas ' + step.icon + ' text-lg"></i></div>' +
-                        '<div class="flex-1 min-w-0">' +
-                            '<p class="text-sm sm:text-base font-extrabold ' + (completed ? 'text-white' : 'text-gray-400') + '">' + step.label + '</p>' +
-                            '<p class="text-[11px] mt-1 ' + (current ? 'text-amber-300' : completed ? 'text-green-300' : 'text-gray-500') + '">' +
-                                (current ? 'المرحلة الحالية لطلبك' : completed ? 'تمت هذه المرحلة' : 'في انتظار هذه المرحلة') +
-                            '</p></div>' +
-                        '<div class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center ' +
-                            (completed ? 'bg-green-500 text-white' : 'bg-neutral-800 text-gray-500') + '">' +
-                            (completed ? '<i class="fas fa-check text-xs"></i>' : '<span class="text-xs font-bold">' + (index + 1) + '</span>') +
-                        '</div></div>';
+                    const waitingLabels = ['في انتظار استلام الطلب', 'في انتظار تأكيد الطلب', 'في انتظار الشحن', 'في انتظار التسليم'];
+                    const detailLabel = current ? 'المرحلة الحالية لطلبك' :
+                        completed ? 'تمت هذه المرحلة' : waitingLabels[index];
+                    return '<div class="flex flex-col items-center">' +
+                        '<div class="w-full flex items-center gap-4 rounded-2xl border p-4 text-right transition-all ' +
+                            (current ? 'border-amber-400/70 bg-amber-400/10 shadow-lg shadow-amber-500/5' :
+                             completed ? 'border-green-500/30 bg-green-500/5' :
+                             'border-neutral-800 bg-neutral-900/70') + '">' +
+                            '<div class="w-12 h-12 shrink-0 rounded-xl flex items-center justify-center border ' +
+                                (completed ? 'border-green-400/50 bg-green-500/15 text-green-300' : 'border-neutral-700 bg-black text-gray-500') + '">' +
+                                '<i class="fas ' + step.icon + ' text-lg"></i></div>' +
+                            '<div class="flex-1 min-w-0">' +
+                                '<p class="text-sm sm:text-base font-extrabold ' + (completed ? 'text-white' : 'text-gray-300') + '">' + step.label + '</p>' +
+                                '<p class="text-[11px] mt-1 ' + (current ? 'text-amber-300' : completed ? 'text-green-300' : 'text-gray-400') + '">' + detailLabel + '</p>' +
+                            '</div>' +
+                            '<div class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center ' +
+                                (completed ? 'bg-green-500 text-white' : 'bg-neutral-800 text-gray-400') + '">' +
+                                (completed ? '<i class="fas fa-check text-xs"></i>' : '<span class="text-xs font-bold">' + (index + 1) + '</span>') +
+                            '</div>' +
+                        '</div>' +
+                        (index < progressSteps.length - 1
+                            ? '<div class="flex flex-col items-center py-1" aria-hidden="true"><div class="w-1 h-5 rounded-full ' + (index < progressIndex ? 'bg-green-500' : 'bg-neutral-700') + '"></div><i class="fas fa-chevron-down text-xs ' + (index < progressIndex ? 'text-green-400' : 'text-gray-500') + '"></i></div>'
+                            : '') +
+                    '</div>';
                 }).join('') +
             '</div>';
 
