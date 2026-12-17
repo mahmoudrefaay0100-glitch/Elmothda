@@ -481,165 +481,120 @@
     // فتح التخصيص من صفحة تفاصيل المنتج
     // =====================================================
 
-    function openCustomizerOnProductPage(product) {
-        if (!product || product.id === undefined || product.id === null) {
-            alert(
-                'تعذر تحديد المنتج. حدّث الصفحة وحاول مرة أخرى.'
-            );
+    // تجهيز نافذة الشراء مسبقًا في الخلفية حتى تفتح فور الضغط دون إعادة تحميل المتجر.
+    let preparedCustomizer = null;
 
-            return;
-        }
-
-        if (customizerOverlayInstance) {
-            return;
-        }
-
-        const button = document.getElementById(
-            'customize-product'
-        );
-
-        if (!button) {
-            alert('تعذر العثور على زر تخصيص المنتج.');
-            return;
-        }
-
-        const originalButtonText = button.textContent;
-        const oldOverflow = document.body.style.overflow;
+    function preloadCustomizerForProduct(product) {
+        if (!product || product.id == null) return;
+        if (preparedCustomizer && preparedCustomizer.productId === String(product.id)) return;
 
         const overlay = document.createElement('div');
-
         overlay.id = 'customizer-overlay';
+        overlay.style.display = 'none';
 
         const frame = document.createElement('iframe');
-
         frame.id = 'customizer-frame';
         frame.title = 'تخصيص المنتج وإتمام الطلب';
         frame.setAttribute('allow', 'payment');
 
-        const closeButton = document.createElement('button');
+        const loading = document.createElement('div');
+        loading.textContent = 'جاري تجهيز خيارات المنتج...';
+        loading.style.cssText = 'position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);padding:14px 20px;border:1px solid #D4AF37;border-radius:12px;background:#050505;color:#D4AF37;font-weight:800;';
 
+        const closeButton = document.createElement('button');
         closeButton.id = 'customizer-overlay-close';
         closeButton.type = 'button';
         closeButton.textContent = '✕ إغلاق';
+        closeButton.setAttribute('aria-label', 'إغلاق نافذة التخصيص');
 
-        closeButton.setAttribute(
-            'aria-label',
-            'إغلاق نافذة التخصيص'
-        );
-
-        let closed = false;
-        let frameReady = false;
+        const state = {
+            productId: String(product.id),
+            overlay,
+            frame,
+            loading,
+            ready: false,
+            error: false,
+            oldOverflow: ''
+        };
 
         function closeOverlay() {
-            if (closed) {
-                return;
-            }
-
-            closed = true;
-
-            window.removeEventListener(
-                'keydown',
-                handleEscapeKey
-            );
-
-            overlay.remove();
-
-            document.body.style.overflow = oldOverflow;
-
-            button.disabled = false;
-            button.textContent = originalButtonText;
-
-            if (customizerOverlayInstance === overlay) {
-                customizerOverlayInstance = null;
+            overlay.style.display = 'none';
+            document.body.style.overflow = state.oldOverflow;
+            window.removeEventListener('keydown', handleEscapeKey);
+            const button = document.getElementById('buy-now-product');
+            if (button) {
+                button.disabled = false;
+                button.innerHTML = '<span>⚡</span> اشترِ الآن — أكمل طلبك';
             }
         }
 
         function handleEscapeKey(event) {
-            if (event.key === 'Escape') {
-                closeOverlay();
-            }
+            if (event.key === 'Escape' && overlay.style.display !== 'none') closeOverlay();
         }
 
-        closeButton.addEventListener(
-            'click',
-            closeOverlay
-        );
-
-        window.addEventListener(
-            'keydown',
-            handleEscapeKey
-        );
-
+        closeButton.addEventListener('click', closeOverlay);
         frame.addEventListener('load', function() {
-            if (closed) {
+            if (!prepareCustomizerFrame(frame)) {
+                state.error = true;
+                loading.textContent = 'تعذر تجهيز الطلب. حدّث الصفحة وحاول مرة أخرى.';
                 return;
             }
-
-            const prepared = prepareCustomizerFrame(frame);
-
-            if (!prepared) {
-                closeOverlay();
-                alert('تعذر فتح نافذة إتمام الطلب داخل الصفحة. حدّث الصفحة وحاول مرة أخرى.');
-                return;
-            }
-
-            frameReady = true;
-
-            button.textContent = 'التخصيص مفتوح';
-
-            console.log(
-                'PRODUCT CUSTOMIZER FRAME READY:',
-                product.id
-            );
+            state.ready = true;
+            loading.remove();
         });
-
         frame.addEventListener('error', function() {
-            if (closed) {
-                return;
-            }
-
-            console.error(
-                'تعذر تحميل صفحة المتجر داخل إطار التخصيص.'
-            );
-
-            closeOverlay();
-            alert('تعذر تحميل نافذة إتمام الطلب. حاول مرة أخرى بعد تحديث الصفحة.');
+            state.error = true;
+            loading.textContent = 'تعذر تحميل خيارات الطلب. حاول مرة أخرى.';
         });
-
-        /*
-         * يفتح المتجر الأصلي مع رقم المنتج.
-         * كود openRequestedProductCustomizer في المتجر
-         * مسؤول عن انتظار تحميل المنتجات وفتح النافذة الأصلية.
-         */
-        frame.src =
-            '/?customize=' +
-            encodeURIComponent(String(product.id));
 
         overlay.appendChild(frame);
+        overlay.appendChild(loading);
         overlay.appendChild(closeButton);
-
-        document.body.style.overflow = 'hidden';
-
         document.body.appendChild(overlay);
 
-        customizerOverlayInstance = overlay;
+        // التحميل يتم أثناء تصفح العميل للمنتج، وليس بعد ضغط «اشترِ الآن».
+        frame.src = '/?customize=' + encodeURIComponent(String(product.id));
+        preparedCustomizer = state;
+    }
 
-        button.disabled = true;
-        button.textContent = 'جاري فتح التخصيص...';
+    function openCustomizerOnProductPage(product) {
+        if (!product || product.id == null) {
+            alert('تعذر تحديد المنتج. حدّث الصفحة وحاول مرة أخرى.');
+            return;
+        }
 
-        /*
-         * حماية إضافية لو لم يُطلق الإطار حدث load.
-         */
-        window.setTimeout(function() {
-            if (
-                !closed &&
-                !frameReady
-            ) {
-                console.warn(
-                    'CUSTOMIZER: ما زال الإطار ينتظر التحميل.'
-                );
+        if (!preparedCustomizer || preparedCustomizer.productId !== String(product.id)) {
+            preloadCustomizerForProduct(product);
+        }
+
+        const state = preparedCustomizer;
+        if (!state) return;
+
+        const button = document.getElementById('buy-now-product');
+        if (button) {
+            button.disabled = true;
+            button.textContent = state.ready ? 'جاري فتح الطلب...' : 'جاري تجهيز الطلب...';
+        }
+
+        state.oldOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        state.overlay.style.display = 'flex';
+        window.addEventListener('keydown', function escapeHandler(event) {
+            if (event.key === 'Escape' && state.overlay.style.display !== 'none') {
+                state.overlay.style.display = 'none';
+                document.body.style.overflow = state.oldOverflow;
+                window.removeEventListener('keydown', escapeHandler);
+                if (button) {
+                    button.disabled = false;
+                    button.innerHTML = '<span>⚡</span> اشترِ الآن — أكمل طلبك';
+                }
             }
-        }, 12000);
+        });
+
+        if (state.ready && button) {
+            button.disabled = false;
+            button.innerHTML = '<span>⚡</span> اشترِ الآن — أكمل طلبك';
+        }
     }
 
 
@@ -761,6 +716,9 @@
             };
 
             currentProductDetails = product;
+
+            // ابدأ تجهيز نافذة الشراء في الخلفية أثناء مشاهدة تفاصيل المنتج.
+            preloadCustomizerForProduct(product);
 
             // Meta Pixel: تسجيل مشاهدة تفاصيل المنتج بعد تحميل بياناته
             if (typeof window.fbq === 'function') {
