@@ -531,6 +531,8 @@
         function handleEscapeKey(event) {
             if (event.key === 'Escape' && overlay.style.display !== 'none') closeOverlay();
         }
+        state.handleEscapeKey = handleEscapeKey;
+        state.closeOverlay = closeOverlay;
 
         closeButton.addEventListener('click', closeOverlay);
         frame.addEventListener('load', function() {
@@ -541,6 +543,11 @@
             }
             state.ready = true;
             loading.remove();
+            const buyButton = document.getElementById('buy-now-product');
+            if (buyButton) {
+                buyButton.disabled = false;
+                buyButton.innerHTML = '<span>⚡</span> اشترِ الآن — أكمل طلبك';
+            }
         });
         frame.addEventListener('error', function() {
             state.error = true;
@@ -579,17 +586,8 @@
         state.oldOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         state.overlay.style.display = 'flex';
-        window.addEventListener('keydown', function escapeHandler(event) {
-            if (event.key === 'Escape' && state.overlay.style.display !== 'none') {
-                state.overlay.style.display = 'none';
-                document.body.style.overflow = state.oldOverflow;
-                window.removeEventListener('keydown', escapeHandler);
-                if (button) {
-                    button.disabled = false;
-                    button.innerHTML = '<span>⚡</span> اشترِ الآن — أكمل طلبك';
-                }
-            }
-        });
+        window.removeEventListener('keydown', state.handleEscapeKey);
+        window.addEventListener('keydown', state.handleEscapeKey);
 
         if (state.ready && button) {
             button.disabled = false;
