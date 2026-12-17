@@ -8709,8 +8709,14 @@ function switchAdminTab(tabName) {
     }
 
     // تحميل الإعدادات عند فتح التبويب نفسه، لا عند تحديث لوحة التحكم فقط.
-    if (tabName === 'site-settings' && typeof loadSiteSettingsForm === 'function') {
-        loadSiteSettingsForm();
+    if (tabName === 'site-settings') {
+        if (typeof loadSiteSettingsForm === 'function') {
+            loadSiteSettingsForm();
+        }
+        // تحميل مفاتيح طرق الدفع من قاعدة البيانات كل مرة تُفتح فيها إعدادات الموقع.
+        if (typeof loadPaymentOptionsSettings === 'function') {
+            loadPaymentOptionsSettings();
+        }
     }
 
     if (tabName === 'shipping' && typeof renderAdminShipping === 'function') {
