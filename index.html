@@ -7522,19 +7522,53 @@ remainingAmount:
             let waNumber = rawNumber.replace(/\D/g, '');
             if (waNumber.startsWith('0')) waNumber = '20' + waNumber.slice(1);
             else if (!waNumber.startsWith('20')) waNumber = '20' + waNumber;
-            const itemLines = currentCart.map(item =>
-                (item.title || item.name || 'منتج') + ' × ' + Math.max(1, Number(item.qty || 1))
-            ).join('، ');
+            const money = value => Number(value || 0).toLocaleString('ar-EG') + ' ج.م';
+            const itemLines = currentCart.map((item, index) => {
+                const qty = Math.max(1, Number(item.qty || item.quantity || 1));
+                const title = item.productTitle || item.title || item.name || 'منتج';
+                const unitPrice = Number(item.unitPrice ?? item.price ?? 0);
+                const lineTotal = Number(item.lineTotal ?? (unitPrice * qty));
+                const details = [
+                    'المنتج ' + (index + 1) + ': ' + title,
+                    'الكمية: ' + qty,
+                    'سعر الوحدة: ' + money(unitPrice),
+                    'إجمالي الصنف: ' + money(lineTotal),
+                    item.upholsteryName ? 'نوع القماش: ' + item.upholsteryName : '',
+                    item.cushionColor ? 'لون الوسائد: ' + item.cushionColor : '',
+                    item.wickerColor ? 'لون الرتان: ' + item.wickerColor : '',
+                    item.frameColor ? 'لون الهيكل: ' + item.frameColor : '',
+                    Number(item.sunbadgeLineFee || item.sunbadge_line_fee || 0) > 0
+                        ? 'رسوم صن بيدج: ' + money(item.sunbadgeLineFee || item.sunbadge_line_fee)
+                        : ''
+                ].filter(Boolean);
+                return details.join('\\n');
+            }).join('\\n\\n');
+            const orderNumber = data.order?.order_number || newOrder.id;
             const waMessage = [
-                'مرحباً، أريد استكمال وتأكيد طلبي من المتحدة للرتان والأثاث.',
-                'رقم الطلب: ' + (data.order?.order_number || newOrder.id),
+                'طلب جديد من موقع المتحدة للرتان والأثاث - مطلوب استكمال التأكيد',
+                'رقم الطلب: ' + orderNumber,
+                'تاريخ الطلب: ' + newOrder.date,
+                '',
+                'بيانات العميل:',
                 'الاسم: ' + name,
                 'رقم الهاتف: ' + phone,
-                'المحافظة: ' + gov + ' - ' + city,
-                'العنوان: ' + address,
-                'المنتجات: ' + itemLines,
-                'إجمالي الطلب: ' + Number(data.order?.total ?? total).toLocaleString('ar-EG') + ' ج.م'
-            ].join('\n');
+                'المحافظة: ' + gov,
+                'المدينة / المركز: ' + city,
+                'العنوان بالتفصيل: ' + address,
+                '',
+                'تفاصيل المنتجات:',
+                itemLines,
+                '',
+                'ملخص الحساب:',
+                'إجمالي المنتجات قبل الشحن: ' + money(subtotal),
+                'طريقة الشحن والاستلام: ' + (selectedShip?.name || ''),
+                'تكلفة الشحن: ' + money(shippingCost),
+                'الإجمالي النهائي للطلب: ' + money(data.order?.total ?? total),
+                'طريقة الدفع المختارة: استكمال الطلب عبر واتساب',
+                'حالة الدفع: لم يتم الدفع - بانتظار التأكيد',
+                '',
+                'برجاء مراجعة تفاصيل الطلب والتواصل مع العميل لتأكيده.'
+            ].join('\\n');
             const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(waMessage);
             if (whatsappCheckoutWindow && !whatsappCheckoutWindow.closed) {
                 whatsappCheckoutWindow.location.href = waUrl;
