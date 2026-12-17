@@ -1222,6 +1222,27 @@ module.exports = async function handler(req, res) {
                 normalize: value => value,
                 error:
                     'قيمة إشعارات العميل غير صحيحة'
+            },
+
+            paymentVisaEnabled: {
+                column: 'payment_visa_enabled',
+                validate: value => typeof value === 'boolean',
+                normalize: value => value,
+                error: 'إعداد ظهور الدفع بالفيزا غير صحيح'
+            },
+
+            paymentDepositEnabled: {
+                column: 'payment_deposit_enabled',
+                validate: value => typeof value === 'boolean',
+                normalize: value => value,
+                error: 'إعداد ظهور الديبوزيت غير صحيح'
+            },
+
+            paymentWhatsappEnabled: {
+                column: 'payment_whatsapp_enabled',
+                validate: value => typeof value === 'boolean',
+                normalize: value => value,
+                error: 'إعداد ظهور الدفع عبر واتساب غير صحيح'
             }
         };
 
@@ -1340,6 +1361,9 @@ module.exports = async function handler(req, res) {
                 whatsapp_notify_order_status: true,
                 whatsapp_notify_payment_status: true,
                 whatsapp_notify_customer: false,
+                payment_visa_enabled: true,
+                payment_deposit_enabled: true,
+                payment_whatsapp_enabled: false,
                 ...updateData
             };
 
