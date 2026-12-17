@@ -10378,19 +10378,37 @@ function renderAdminProducts() {
 
     if (!container) return;
 
-    container.innerHTML = appState.products.map(p => `
-        <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex justify-between items-start text-xs">
-            
+    const products = Array.isArray(appState.products) ? appState.products : [];
+
+    container.innerHTML = products.map(p => {
+        const imageUrl = (
+            Array.isArray(p.images)
+                ? p.images.map(image => typeof image === 'string' ? image : image?.url || image?.image_url).find(Boolean)
+                : ''
+        ) || p.image_url || p.imageUrl || p.image || '';
+
+        const safeImageUrl = escapeHtml(imageUrl);
+        const safeId = escapeHtml(p.id);
+        const safeTitle = escapeHtml(p.title || p.name || 'منتج بدون اسم');
+        const safeCategory = escapeHtml(p.category || 'غير محدد');
+
+        return `
+        <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-3 flex items-center gap-3 text-xs min-w-0">
+            <div class="relative w-[76px] h-[76px] shrink-0 overflow-hidden rounded-xl border border-neutral-700 bg-black">
+                ${safeImageUrl ? `
+                    <img src="${safeImageUrl}" alt="${safeTitle}" loading="lazy"
+                         class="w-full h-full object-cover"
+                         onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                ` : ''}
+                <div class="w-full h-full items-center justify-center text-gray-500 ${safeImageUrl ? 'hidden' : 'flex'}">
+                    <i class="fas fa-image text-2xl"></i>
+                </div>
+            </div>
+
             <div class="min-w-0 flex-1">
-                <h4 class="font-bold text-white">
-                    ${p.title || p.name || 'منتج بدون اسم'}
-                </h4>
-
-                <p class="text-gray-400">
-                    القسم: ${p.category}
-                </p>
-
-                <p class="text-brand-amber font-extrabold text-sm">
+                <h4 class="font-bold text-white text-sm leading-5 line-clamp-2">${safeTitle}</h4>
+                <p class="text-gray-400 mt-1">القسم: ${safeCategory}</p>
+                <p class="text-brand-amber font-extrabold text-sm mt-1">
                     ${(Number(p.price) || 0).toLocaleString()} ج.م
                 </p>
                 <div class="flex flex-wrap gap-1.5 mt-2">
@@ -10401,26 +10419,21 @@ function renderAdminProducts() {
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
-
-                <button
-                    onclick="openEditProduct('${p.id}')"
-                    class="text-brand-amber hover:opacity-80"
+            <div class="flex items-center gap-3 shrink-0">
+                <button onclick="openEditProduct('${safeId}')"
+                    class="text-brand-amber hover:opacity-80 text-base"
                     title="تعديل المنتج وتحديد الأقسام التي يظهر فيها">
                     <i class="fas fa-edit"></i>
                 </button>
-
-                <button
-                    onclick="deleteProductFromDatabase('${p.id}')"
-                    class="text-red-500 hover:text-red-400"
+                <button onclick="deleteProductFromDatabase('${safeId}')"
+                    class="text-red-500 hover:text-red-400 text-base"
                     title="حذف المنتج">
                     <i class="fas fa-trash"></i>
                 </button>
-
             </div>
-
         </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
      function renderAdminOffers() {
@@ -15676,6 +15689,13 @@ async function renderAdminAccounting() {
         accountingState.dashboardLoaded = true;
 
         await loadAccountingExpenses();
+
+        // تحميل فواتير البيع والشراء تلقائيًا عند فتح قسم الحسابات
+        // بدل ترك الجداول على رسالة "اضغط عرض الفواتير".
+        await Promise.all([
+            loadAccountingInvoices('sales'),
+            loadAccountingInvoices('purchases')
+        ]);
 
         if (status) {
             status.textContent =
