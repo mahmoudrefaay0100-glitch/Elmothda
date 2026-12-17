@@ -7542,48 +7542,60 @@ remainingAmount:
                 const title = item.productTitle || item.title || item.name || 'منتج';
                 const unitPrice = Number(item.unitPrice ?? item.price ?? 0);
                 const lineTotal = Number(item.lineTotal ?? (unitPrice * qty));
-                const details = [
-                    'المنتج ' + (index + 1) + ': ' + title,
-                    'الكمية: ' + qty,
-                    'سعر الوحدة: ' + money(unitPrice),
-                    'إجمالي الصنف: ' + money(lineTotal),
-                    item.upholsteryName ? 'نوع القماش: ' + item.upholsteryName : '',
+                const options = [
+                    item.upholsteryName ? 'القماش: ' + item.upholsteryName : '',
                     item.cushionColor ? 'لون الوسائد: ' + item.cushionColor : '',
                     item.wickerColor ? 'لون الرتان: ' + item.wickerColor : '',
                     item.frameColor ? 'لون الهيكل: ' + item.frameColor : '',
                     Number(item.sunbadgeLineFee || item.sunbadge_line_fee || 0) > 0
-                        ? 'رسوم صن بيدج: ' + money(item.sunbadgeLineFee || item.sunbadge_line_fee)
+                        ? 'إضافة صن بيدج: ' + money(item.sunbadgeLineFee || item.sunbadge_line_fee)
                         : ''
                 ].filter(Boolean);
-                return details.join('\\n');
+                return [
+                    '🪑 الصنف ' + (index + 1) + ': ' + title,
+                    '   الكمية: ' + qty + ' × ' + money(unitPrice),
+                    '   إجمالي الصنف: ' + money(lineTotal),
+                    ...options.map(option => '   • ' + option)
+                ].join('\\n');
             }).join('\\n\\n');
             const orderNumber = data.order?.order_number || newOrder.id;
             const waMessage = [
-                'طلب جديد من موقع المتحدة للرتان والأثاث - مطلوب استكمال التأكيد',
-                'رقم الطلب: ' + orderNumber,
-                'تاريخ الطلب: ' + newOrder.date,
+                '━━━━━━━━━━━━━━━━━━━━',
+                '🛍️ طلب جديد | المتحدة للرتان والأثاث',
+                'طلب مسجل من الموقع — مطلوب تأكيده مع العميل',
+                '━━━━━━━━━━━━━━━━━━━━',
+                '🧾 رقم الطلب: ' + orderNumber,
+                '📅 تاريخ الطلب: ' + newOrder.date,
                 '',
-                'بيانات العميل:',
+                '👤 بيانات العميل',
                 'الاسم: ' + name,
-                'رقم الهاتف: ' + phone,
-                'رقم واتساب العميل: ' + whatsapp,
+                '📞 الهاتف: ' + phone,
+                '💬 واتساب: ' + (whatsapp || 'نفس رقم الهاتف'),
+                '',
+                '📍 عنوان التسليم',
                 'المحافظة: ' + gov,
                 'المدينة / المركز: ' + city,
-                'المنطقة والحي: ' + (district || 'غير محدد'),
+                'المنطقة / الحي: ' + (district || 'غير محدد'),
                 'العنوان بالتفصيل: ' + address,
                 '',
-                'تفاصيل المنتجات:',
+                '━━━━━━━━━━━━━━━━━━━━',
+                '📦 تفاصيل المنتجات',
+                '━━━━━━━━━━━━━━━━━━━━',
                 itemLines,
                 '',
-                'ملخص الحساب:',
-                'إجمالي المنتجات قبل الشحن: ' + money(subtotal),
-                'طريقة الشحن والاستلام: ' + (selectedShip?.name || ''),
+                '━━━━━━━━━━━━━━━━━━━━',
+                '💰 ملخص الطلب',
+                'قيمة المنتجات: ' + money(subtotal),
+                'الشحن والاستلام: ' + (selectedShip?.name || 'غير محدد'),
                 'تكلفة الشحن: ' + money(shippingCost),
-                'الإجمالي النهائي للطلب: ' + money(data.order?.total ?? total),
-                'طريقة الدفع المختارة: استكمال الطلب عبر واتساب',
-                'حالة الدفع: لم يتم الدفع - بانتظار التأكيد',
+                'الإجمالي النهائي: ' + money(data.order?.total ?? total),
                 '',
-                'برجاء مراجعة تفاصيل الطلب والتواصل مع العميل لتأكيده.'
+                '💳 طريقة الدفع: استكمال الطلب عبر واتساب',
+                'حالة الدفع: لم يتم السداد — بانتظار التأكيد',
+                'حالة الطلب: طلب جديد — بانتظار مراجعة خدمة العملاء',
+                '━━━━━━━━━━━━━━━━━━━━',
+                'يرجى التواصل مع العميل لمراجعة التفاصيل وتأكيد الطلب وموعد التسليم.',
+                'شكرًا — المتحدة للرتان والأثاث'
             ].join('\\n');
             const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(waMessage);
             if (whatsappCheckoutWindow && !whatsappCheckoutWindow.closed) {
