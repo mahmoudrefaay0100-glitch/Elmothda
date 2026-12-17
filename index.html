@@ -1368,6 +1368,7 @@
                             <thead class="bg-neutral-950 text-gray-400 font-bold border-b border-neutral-800">
                                 <tr>
                                     <th class="p-4">رقم الطلب</th>
+                                    <th class="p-4">تاريخ الطلب</th>
                                     <th class="p-4">العميل والموبايل</th>
                                     <th class="p-4">العنوان والمحافظة</th>
                                     <th class="p-4">المنتجات</th>
@@ -8715,6 +8716,11 @@ function renderAdminOrders() {
     }
 
     const money = value => (Number(value) || 0).toLocaleString('ar-EG') + ' ج.م';
+    const formatOrderDate = value => {
+        if (!value) return 'غير مسجل';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+    };
     const totalRevenue = allOrders.reduce((sum,order)=>sum+(Number(order.total)||0),0);
     const revenueEl=document.getElementById('total-revenue-display');
     if(revenueEl) revenueEl.textContent='إجمالي قيمة الطلبات: '+money(totalRevenue);
@@ -8888,6 +8894,10 @@ function renderAdminOrders() {
 
                 <td class="p-4 font-bold text-white">
                     ${escapeHtml(orderId)}
+                </td>
+
+                <td class="p-4 text-gray-200 whitespace-nowrap">
+                    ${escapeHtml(formatOrderDate(order.created_at || order.createdAt || order.order_date || order.orderDate))}
                 </td>
 
                 <td class="p-4 text-white">
@@ -9297,8 +9307,22 @@ const proofHtml = validProofUrl
     `;
 
 
+        const createdAt = order.created_at || order.createdAt || order.order_date || order.orderDate || order.date || '';
+        const createdAtDate = createdAt ? new Date(createdAt) : null;
+        const createdAtLabel = createdAtDate && !Number.isNaN(createdAtDate.getTime())
+            ? createdAtDate.toLocaleString('ar-EG', { dateStyle: 'full', timeStyle: 'short' })
+            : 'تاريخ التسجيل غير متاح';
+
         content.innerHTML = `
             <div class="space-y-5 text-right">
+
+                <div class="bg-neutral-800 rounded-xl p-4 border border-brand-amber/40">
+                    <h3 class="text-white font-bold text-lg mb-3">
+                        بيانات الطلب
+                    </h3>
+                    <p class="text-brand-amber font-extrabold text-lg">رقم الطلب: ${escapeHtml(order.id || order.order_number || order.orderNumber || orderId)}</p>
+                    <p class="text-gray-200 mt-2">تاريخ ووقت التسجيل: ${escapeHtml(createdAtLabel)}</p>
+                </div>
 
                 <div class="bg-neutral-800 rounded-xl p-4">
                     <h3 class="text-white font-bold text-lg mb-3">
