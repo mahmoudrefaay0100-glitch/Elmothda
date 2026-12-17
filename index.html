@@ -9010,20 +9010,89 @@ function renderAdminOrders() {
 ========================================== */
 
 window.printAdminOrderDetails = function () {
-    const content = document.getElementById('admin-order-details-content');
-    if (!content) return;
-    const printable = content.cloneNode(true);
-    printable.querySelectorAll('.order-print-actions').forEach(node => node.remove());
+    const order = window.currentAdminOrderForPrint || {};
+    if (!order || !Object.keys(order).length) {
+        alert('بيانات الطلب غير متاحة للطباعة. افتح تفاصيل الطلب مرة أخرى.');
+        return;
+    }
+    const esc = value => String(value ?? '—').replace(/[&<>"']/g, ch => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[ch]);
+    const money = value => (Number(value) || 0).toLocaleString('ar-EG') + ' ج.م';
+    const customer = order.customer || {};
+    const items = Array.isArray(order.items) ? order.items : [];
+    const statusMap = {New:'جديد - قيد المراجعة',Confirmed:'تم تأكيد الطلب',Shipped:'تم الشحن',Delivered:'تم التسليم',Cancelled:'تم إلغاء الطلب'};
+    const paymentMap = {Pending:'في انتظار الدفع',Partial:'تم دفع العربون',Paid:'مدفوع بالكامل',Failed:'فشل الدفع',Refunded:'تم الاسترداد'};
+    const status = order.status || order.order_status || 'New';
+    const paymentStatus = order.payment_status || order.paymentStatus || 'Pending';
+    const subtotal = Number(order.subtotal ?? order.sub_total ?? items.reduce((sum,it)=>sum + (Number(it.total ?? it.subtotal ?? (Number(it.price ?? it.unitPrice ?? 0) * Number(it.quantity ?? it.qty ?? 1))) || 0),0));
+    const shipping = Number(order.shipping_cost ?? order.shippingCost ?? order.shipping ?? 0);
+    const sunbadge = Number(order.sunbadge_fee ?? order.sunBadgeFee ?? order.sunbadge_total ?? 0);
+    const total = Number(order.total ?? order.total_amount ?? order.grand_total ?? (subtotal + shipping + sunbadge));
+    const deposit = Number(order.deposit_amount ?? order.depositAmount ?? 0);
+    const remaining = Number(order.remaining_amount ?? order.remainingAmount ?? Math.max(0,total-deposit));
+    const created = order.created_at || order.createdAt || order.order_date || order.orderDate || order.date;
+    const createdLabel = created && !Number.isNaN(new Date(created).getTime())
+        ? new Date(created).toLocaleString('ar-EG',{dateStyle:'long',timeStyle:'short'}) : 'غير متاح';
+    const orderNo = order.order_number || order.orderNumber || order.id || '—';
+    const customerName = customer.name || order.customer_name || order.name || '—';
+    const phone = customer.phone || order.phone || order.customer_phone || '—';
+    const governorate = customer.gov || order.governorate || '—';
+    const city = customer.city || order.city || '—';
+    const address = customer.address || order.address || '—';
+    const itemRows = items.length ? items.map((item,index) => {
+        const name = item.productTitle || item.title || item.name || ('منتج ' + (index+1));
+        const qty = Number(item.quantity ?? item.qty ?? 1);
+        const unit = Number(item.price ?? item.unitPrice ?? item.unit_price ?? 0);
+        const line = Number(item.total ?? item.subtotal ?? (unit*qty));
+        const details = [item.color && ('اللون: '+item.color), item.fabric && ('القماش: '+item.fabric), item.upholstery && ('التنجيد: '+item.upholstery)].filter(Boolean).join(' • ');
+        return '<tr><td class="center">'+(index+1)+'</td><td><strong>'+esc(name)+'</strong>'+(details?'<small>'+esc(details)+'</small>':'')+'</td><td class="center">'+esc(qty)+'</td><td class="num">'+money(unit)+'</td><td class="num total-cell">'+money(line)+'</td></tr>';
+    }).join('') : '<tr><td colspan="5" class="center">لا توجد تفاصيل منتجات مسجلة</td></tr>';
     const popup = window.open('', '_blank');
     if (!popup) { alert('اسمح بفتح النوافذ المنبثقة من الموقع ثم حاول مرة أخرى.'); return; }
-    const order = window.currentAdminOrderForPrint || {};
-    const orderNo = String(order.id || order.order_number || order.orderNumber || '');
     popup.document.open();
-    popup.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تفاصيل الطلب</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;color:#171717;background:#fff;padding:18px;line-height:1.7}.bg-neutral-800,.bg-neutral-900{background:#fff!important}.text-white,.text-gray-200,.text-gray-300,.text-gray-400,.text-amber-300,.text-yellow-400,.text-brand-amber{color:#171717!important}.border-neutral-700,.border-neutral-800{border-color:#ccc!important}.rounded-xl{border-radius:8px}.space-y-5>*+*{margin-top:16px}@media print{body{padding:0}}</style></head><body><header style="text-align:center;border-bottom:3px solid #8B1E2B;padding-bottom:12px;margin-bottom:18px"><h1 style="font-size:23px;font-weight:900;color:#8B1E2B">المتحدة للرتان والأثاث</h1><p>أشمون - محافظة المنوفية - جمهورية مصر العربية</p><h2 style="font-size:18px;font-weight:bold">تفاصيل طلب العميل</h2><p>رقم الطلب: ' + orderNo.replace(/[&<>"']/g, '') + '</p></header><main id="print-content"></main><footer style="text-align:center;border-top:1px solid #ccc;margin-top:20px;padding-top:10px;font-size:11px">المتحدة للرتان والأثاث</footer></body></html>');
+    popup.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أمر طلب ${esc(orderNo)}</title>
+<style>
+@page{size:A4;margin:12mm}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#252525;font-family:Tahoma,Arial,sans-serif;font-size:12px;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{width:100%;max-width:900px;margin:0 auto}
+.brand-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 18px;background:#8B1E2B;color:#fff;border-bottom:5px solid #D4AF37;border-radius:9px 9px 0 0}
+.brand{display:flex;align-items:center;gap:13px}.brand img{width:68px;height:68px;object-fit:contain;background:#fff;border-radius:8px;padding:4px}
+.brand h1{font-size:21px;margin:0 0 3px;font-weight:900}.brand p{margin:2px 0;color:#f4e8e9;font-size:10px}
+.doc-title{text-align:left;min-width:145px}.doc-title strong{display:block;font-size:17px;color:#f5d98a}.doc-title span{font-size:11px}
+.order-strip{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;background:#f7f1e9;border:1px solid #e6d7c4;border-top:0}
+.order-strip b{color:#8B1E2B}.section{margin-top:16px;break-inside:avoid}.section-title{margin:0 0 8px;padding:7px 11px;background:#8B1E2B;color:#fff;border-right:5px solid #D4AF37;font-size:13px;font-weight:800}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.info-box{border:1px solid #dedede;border-radius:6px;overflow:hidden}
+.info-box table{width:100%;border-collapse:collapse}.info-box th{width:34%;background:#f5eee7;color:#6e2630;text-align:right;font-weight:700}.info-box td,.info-box th{padding:7px 9px;border-bottom:1px solid #e7e2dc}
+.items{width:100%;border-collapse:collapse;border:1px solid #d8d0c7}
+.items thead th{background:#8B1E2B;color:#fff;padding:10px 7px;border:1px solid #a64c56;font-size:11px}
+.items tbody td{padding:9px 7px;border:1px solid #ddd;vertical-align:top}
+.items tbody tr:nth-child(even){background:#fbf7f2}
+.items small{display:block;color:#777;margin-top:3px;font-size:9px}
+.center{text-align:center}.num{text-align:center;white-space:nowrap}.total-cell{font-weight:800;color:#8B1E2B}
+.summary-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.summary{width:100%;border-collapse:collapse;border:1px solid #ded6cc}.summary td{padding:8px 10px;border-bottom:1px solid #e6e0d8}.summary td:last-child{text-align:left;font-weight:700;white-space:nowrap}
+.summary tr:nth-child(odd){background:#faf7f3}.summary .grand td{background:#8B1E2B;color:#fff;font-size:14px;font-weight:900;border-bottom:3px solid #D4AF37}
+.status-card{border:1px solid #e1d7ca;border-radius:7px;padding:12px;background:#fcfaf7}.status-line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #ddd}.status-line:last-child{border:0}.status-line b{color:#8B1E2B}
+.note{margin-top:18px;padding:10px 12px;background:#f7f1e9;border-right:4px solid #D4AF37;color:#555;font-size:10px}
+.footer{margin-top:20px;padding-top:10px;border-top:1px solid #d8c9b7;text-align:center;color:#777;font-size:10px}
+@media print{body{font-size:11px}.section{break-inside:avoid}.items tr{break-inside:avoid}.brand-head,.section-title,.items thead th,.summary .grand td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><div class="sheet">
+<header class="brand-head"><div class="brand"><img src="https://www.elmothdafurniture.com/united-logo.jpg" alt="شعار المتحدة" onerror="this.style.display='none'"><div><h1>المتحدة للرتان والأثاث</h1><p>تصنيع وتشطيب وتوريد الأثاث</p><p>أشمون - محافظة المنوفية - جمهورية مصر العربية</p><p>هاتف: 01042056121</p></div></div><div class="doc-title"><strong>أمر طلب عميل</strong><span>نسخة للطباعة والحفظ</span></div></header>
+<div class="order-strip"><span>رقم الطلب: <b>${esc(orderNo)}</b></span><span>تاريخ التسجيل: <b>${esc(createdLabel)}</b></span></div>
+<section class="section"><h2 class="section-title">01 — بيانات العميل والتسليم</h2><div class="info-grid">
+<div class="info-box"><table><tr><th>اسم العميل</th><td>${esc(customerName)}</td></tr><tr><th>رقم الهاتف</th><td>${esc(phone)}</td></tr></table></div>
+<div class="info-box"><table><tr><th>المحافظة</th><td>${esc(governorate)}</td></tr><tr><th>المدينة / المركز</th><td>${esc(city)}</td></tr></table></div>
+<div class="info-box" style="grid-column:1/-1"><table><tr><th>عنوان التسليم</th><td>${esc(address)}</td></tr></table></div>
+</div></section>
+<section class="section"><h2 class="section-title">02 — جدول المنتجات والأصناف</h2><table class="items"><thead><tr><th style="width:6%">م</th><th>المنتج / المواصفات</th><th style="width:12%">الكمية</th><th style="width:20%">سعر الوحدة</th><th style="width:20%">الإجمالي</th></tr></thead><tbody>${itemRows}</tbody></table></section>
+<section class="section"><h2 class="section-title">03 — ملخص الحساب</h2><div class="summary-wrap"><table class="summary"><tr><td>إجمالي المنتجات</td><td>${money(subtotal)}</td></tr><tr><td>رسوم صن بيدج</td><td>${money(sunbadge)}</td></tr><tr><td>مصاريف الشحن</td><td>${money(shipping)}</td></tr><tr class="grand"><td>الإجمالي النهائي</td><td>${money(total)}</td></tr></table>
+<div class="status-card"><div class="status-line"><span>حالة الطلب</span><b>${esc(statusMap[status] || status)}</b></div><div class="status-line"><span>طريقة الدفع</span><b>${esc(order.payment_method || order.paymentMethod || '—')}</b></div><div class="status-line"><span>حالة الدفع</span><b>${esc(paymentMap[paymentStatus] || paymentStatus)}</b></div><div class="status-line"><span>العربون المدفوع</span><b>${money(deposit)}</b></div><div class="status-line"><span>المبلغ المتبقي</span><b>${money(remaining)}</b></div></div></div></section>
+<div class="note">يرجى مراجعة بيانات العميل والأصناف والكميات قبل اعتماد التنفيذ أو التسليم.</div>
+<footer class="footer">شكرًا لثقتكم في المتحدة للرتان والأثاث — جودة في التصنيع والتشطيب والتوريد</footer>
+</div><script>window.addEventListener('load',function(){setTimeout(function(){window.focus();window.print();},500)});</script></body></html>`);
     popup.document.close();
-    popup.document.getElementById('print-content').appendChild(printable);
-    popup.focus();
-    setTimeout(function () { popup.print(); }, 400);
 };
 window.closeAdminOrderDetails = function () {
     const modal = document.getElementById(
