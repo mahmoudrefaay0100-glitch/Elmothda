@@ -6104,10 +6104,14 @@ async function loadPaymentOptionsSettings() {
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || 'تعذر تحميل الإعدادات');
         const settings = data.siteSettings || {};
-        document.getElementById('payment-visa-enabled').checked = settings.payment_visa_enabled !== false;
-        document.getElementById('payment-deposit-enabled').checked = settings.payment_deposit_enabled !== false;
-        document.getElementById('payment-whatsapp-enabled').checked = settings.payment_whatsapp_enabled === true;
-        if (message) message.textContent = 'تم تحميل إعدادات طرق الدفع.';
+        // Keep the admin controls and storefront visibility in sync with the
+        // authoritative settings returned by the API.
+        appState.siteSettings = {
+            ...(appState.siteSettings || {}),
+            ...settings
+        };
+        applyPaymentMethodVisibility();
+        if (message) message.textContent = 'تم تحميل إعدادات طرق الدفع وتطبيقها على صفحة الدفع.';
     } catch (error) { if (message) message.textContent = 'فشل التحميل: ' + error.message; }
 }
 
