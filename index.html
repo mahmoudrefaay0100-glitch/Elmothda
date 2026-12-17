@@ -7311,6 +7311,12 @@ window.updateCitiesByGovernorate =
     const phone =
         document.getElementById('chk-phone')?.value?.trim() || '';
 
+    const whatsapp =
+        document.getElementById('chk-whatsapp')?.value?.trim() || phone;
+
+    const district =
+        document.getElementById('chk-district')?.value?.trim() || '';
+
     const gov =
         document.getElementById('chk-gov')?.value?.trim() || '';
 
@@ -7425,11 +7431,14 @@ const newOrder = {
         customer: {
             name,
             phone,
+            whatsapp,
             gov,
             city,
+            district,
             address
         },
 
+        whatsapp,
         items:
             currentCart,
 
@@ -7556,8 +7565,10 @@ remainingAmount:
                 'بيانات العميل:',
                 'الاسم: ' + name,
                 'رقم الهاتف: ' + phone,
+                'رقم واتساب العميل: ' + whatsapp,
                 'المحافظة: ' + gov,
                 'المدينة / المركز: ' + city,
+                'المنطقة والحي: ' + (district || 'غير محدد'),
                 'العنوان بالتفصيل: ' + address,
                 '',
                 'تفاصيل المنتجات:',
