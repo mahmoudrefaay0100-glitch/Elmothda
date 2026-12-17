@@ -6910,10 +6910,12 @@ async function submitDepositOrder() {
             window.depositPaymentProofToken = '';
             window.depositPaymentProofSessionId = '';
 
+            const thankYouUrl = '/thank-you.html?order=' +
+                encodeURIComponent(savedOrder.order_number || savedOrder.id || confirmedOrder.order_number || confirmedOrder.id || '');
             if (window.top && window.top !== window.self) {
-                window.top.location.href = '/thank-you.html';
+                window.top.location.href = thankYouUrl;
             } else {
-                window.location.href = '/thank-you.html';
+                window.location.href = thankYouUrl;
             }
 
         } catch (error) {
@@ -7588,9 +7590,17 @@ remainingAmount:
             if (whatsappCheckoutWindow && !whatsappCheckoutWindow.closed) {
                 whatsappCheckoutWindow.location.href = waUrl;
             } else {
-                window.location.href = waUrl;
-                return;
+                window.open(waUrl, '_blank', 'noopener');
             }
+
+            // بعد فتح واتساب، اعرض تأكيد الطلب في نفس صفحة المتجر.
+            const thankYouUrl = '/thank-you.html?order=' + encodeURIComponent(orderNumber);
+            if (window.top && window.top !== window.self) {
+                window.top.location.href = thankYouUrl;
+            } else {
+                window.location.href = thankYouUrl;
+            }
+            return;
         }
 
         if (paymentMethod === 'Visa / Mastercard') {
