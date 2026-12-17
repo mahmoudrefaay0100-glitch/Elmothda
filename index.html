@@ -7563,8 +7563,8 @@ remainingAmount:
                     'الكمية: ' + qty + ' × ' + money(unitPrice),
                     '*إجمالي الصنف: ' + money(lineTotal) + '*',
                     ...options.map(option => '• ' + option)
-                ].join('\\n');
-            }).join('\\n\\n');
+                ].join('\n');
+            }).join('\n\n');
             const orderNumber = data.order?.order_number || newOrder.id;
             const finalTotal = data.order?.total ?? total;
             const waMessage = [
@@ -7615,7 +7615,7 @@ remainingAmount:
                 '━━━━━━━━━━━━━━━━━━━━━━',
                 '*شكراً لثقتكم في المتحدة للرتان والأثاث*',
                 'يسعدنا خدمتكم دائماً ❤️'
-            ].join('\\n');
+            ].join('\n');
             const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(waMessage);
             if (whatsappCheckoutWindow && !whatsappCheckoutWindow.closed) {
                 whatsappCheckoutWindow.location.href = waUrl;
