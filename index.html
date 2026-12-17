@@ -8080,33 +8080,36 @@ const orderId = enteredOrderId
         const isCancelled = normalizedStatus === 'cancelled' || normalizedStatus === 'canceled';
         const progressHtml = isCancelled
             ? '<div class="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-5"><i class="fas fa-circle-xmark text-red-400 text-3xl"></i><p class="text-red-400 font-black text-xl mt-2">تم إلغاء الطلب</p><p class="text-gray-300 text-xs mt-2">لو محتاج مساعدة بخصوص الطلب، تواصل مع خدمة عملاء المتحدة.</p></div>'
-            : '<div class="mt-6 flex flex-col items-stretch">' +
+            : '<div class="mt-7 flex flex-col gap-3 text-right">' +
                 progressSteps.map((step, index) => {
                     const completed = index <= progressIndex;
                     const current = index === progressIndex;
                     const waitingLabels = ['في انتظار استلام الطلب', 'في انتظار تأكيد الطلب', 'في انتظار الشحن', 'في انتظار التسليم'];
-                    const detailLabel = current ? 'المرحلة الحالية لطلبك' :
-                        completed ? 'تمت هذه المرحلة' : waitingLabels[index];
-                    return '<div class="flex flex-col items-center">' +
-                        '<div class="w-full flex items-center gap-4 rounded-2xl border p-4 text-right transition-all ' +
-                            (current ? 'border-amber-400/70 bg-amber-400/10 shadow-lg shadow-amber-500/5' :
-                             completed ? 'border-green-500/30 bg-green-500/5' :
-                             'border-neutral-800 bg-neutral-900/70') + '">' +
-                            '<div class="w-12 h-12 shrink-0 rounded-xl flex items-center justify-center border ' +
-                                (completed ? 'border-green-400/50 bg-green-500/15 text-green-300' : 'border-neutral-700 bg-black text-gray-500') + '">' +
-                                '<i class="fas ' + step.icon + ' text-lg"></i></div>' +
-                            '<div class="flex-1 min-w-0">' +
-                                '<p class="text-sm sm:text-base font-extrabold ' + (completed ? 'text-white' : 'text-gray-300') + '">' + step.label + '</p>' +
-                                '<p class="text-[11px] mt-1 ' + (current ? 'text-amber-300' : completed ? 'text-green-300' : 'text-gray-400') + '">' + detailLabel + '</p>' +
+                    const detailLabel = current ? 'طلبك وصل للمرحلة دي' :
+                        completed ? 'اكتملت بنجاح' : waitingLabels[index];
+                    const lineColor = index < progressIndex ? 'background:linear-gradient(to bottom,#22c55e,#16a34a)' : 'background:#3f3f46';
+                    return '<div class="relative flex items-stretch gap-3 sm:gap-4">' +
+                        '<div class="relative z-10 flex w-9 shrink-0 flex-col items-center">' +
+                            '<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 ' +
+                                (completed ? 'border-green-400 bg-green-500 text-white shadow-lg shadow-green-500/20' :
+                                 current ? 'border-amber-300 bg-amber-400 text-black shadow-lg shadow-amber-400/30' :
+                                 'border-neutral-600 bg-neutral-900 text-gray-500') + '">' +
+                                (completed ? '<i class="fas fa-check text-xs"></i>' : '<span class="text-xs font-black">' + (index + 1) + '</span>') +
                             '</div>' +
-                            '<div class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center ' +
-                                (completed ? 'bg-green-500 text-white' : 'bg-neutral-800 text-gray-400') + '">' +
-                                (completed ? '<i class="fas fa-check text-xs"></i>' : '<span class="text-xs font-bold">' + (index + 1) + '</span>') +
+                            (index < progressSteps.length - 1 ? '<div class="absolute z-0 w-1 rounded-full" style="top:36px;bottom:-18px;right:17px;' + lineColor + '"></div>' : '') +
+                        '</div>' +
+                        '<div class="mb-1 min-w-0 flex-1 rounded-2xl border px-4 py-4 sm:px-5 transition-all ' +
+                            (current ? 'border-amber-400/70 bg-gradient-to-l from-amber-400/10 to-neutral-900 shadow-xl shadow-amber-500/10' :
+                             completed ? 'border-green-500/25 bg-green-500/[0.06]' :
+                             'border-neutral-800 bg-neutral-900/70') + '">' +
+                            '<div class="flex items-center justify-between gap-3">' +
+                                '<div class="min-w-0"><p class="text-sm sm:text-base font-extrabold ' + (completed ? 'text-white' : 'text-gray-300') + '">' + step.label + '</p>' +
+                                '<p class="mt-1.5 text-[11px] sm:text-xs ' + (current ? 'text-amber-300' : completed ? 'text-green-300' : 'text-gray-500') + '">' + detailLabel + '</p></div>' +
+                                (current ? '<span class="shrink-0 rounded-full border border-amber-300/30 bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold text-amber-300">أنت هنا</span>' :
+                                 completed ? '<span class="shrink-0 text-[10px] font-bold text-green-400"><i class="fas fa-check-circle ml-1"></i>مكتملة</span>' :
+                                 '<span class="shrink-0 rounded-full bg-neutral-800 px-2.5 py-1 text-[10px] font-bold text-gray-500">قادمة</span>') +
                             '</div>' +
                         '</div>' +
-                        (index < progressSteps.length - 1
-                            ? '<div class="flex flex-col items-center py-1" aria-hidden="true"><div class="w-1 h-5 rounded-full ' + (index < progressIndex ? 'bg-green-500' : 'bg-neutral-700') + '"></div><i class="fas fa-chevron-down text-xs ' + (index < progressIndex ? 'text-green-400' : 'text-gray-500') + '"></i></div>'
-                            : '') +
                     '</div>';
                 }).join('') +
             '</div>';
