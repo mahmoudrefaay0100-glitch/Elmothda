@@ -10,6 +10,7 @@
     <link rel="manifest" href="manifest.json">
     <title>المتحدة للرتان والأثاث | أثاث الرتان والكافيهات والفنادق</title>
     <link rel="icon" type="image/jpeg" href="/united-logo.jpg">
+    <link rel="preload" as="image" href="/united-home-hero-publish.jpg.png" fetchpriority="high">
     <!-- Fonts & Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -627,6 +628,7 @@
                         alt="المتحدة للرتان والأثاث - خصم 10% على أثاث الكافيهات والمطاعم والفنادق"
                         class="block w-full h-auto max-h-[760px] object-contain mx-auto rounded-2xl border border-brand-amber/30 shadow-2xl"
                         fetchpriority="high"
+                        loading="eager"
                         decoding="async"
                     >
                     <div class="flex flex-wrap gap-3 justify-center pt-5">
@@ -4408,7 +4410,8 @@ function renderSiteSettings() {
     if (giftSubtitle) giftSubtitle.textContent = s.giftBoardSubtitle || 'الأكثر شراءً يكسب';
 
     const heroBanner = document.getElementById('hero-banner-img');
-    if (heroBanner) heroBanner.src = heroImage;
+    // Avoid restarting the same banner request after page initialization.
+    if (heroBanner && heroBanner.getAttribute('src') !== heroImage) heroBanner.src = heroImage;
 
     document.title = title + ' | أثاث الرتان والأثاث الخارجي';
 
@@ -9354,11 +9357,11 @@ const proofHtml = validProofUrl
                     <p class="text-yellow-400 font-bold">المتبقي: ${money(remainingAmount)}</p>
                 </div>
 
-                <div class="bg-neutral-800 rounded-xl p-4">
-                    <h3 class="text-white font-bold mb-2">حالة الطلب والدفع</h3>
-                    <p class="text-gray-300">حالة الطلب: ${escapeHtml(orderStatus)}</p>
-                    <p class="text-gray-300">طريقة الدفع: ${escapeHtml(paymentMethod)}</p>
-                    <p class="text-gray-300">حالة الدفع: ${escapeHtml(paymentStatus)}</p>
+                <div class="bg-neutral-800 rounded-xl p-4 border border-neutral-700">
+                    <h3 class="text-white font-bold text-lg mb-3">حالة الطلب والدفع</h3>
+                    <p class="text-amber-300 font-extrabold mb-3">حالة الطلب: ${escapeHtml(({New:"جديد",Confirmed:"تم التأكيد",Shipped:"تم الشحن",Delivered:"تم التسليم",Cancelled:"ملغي"})[orderStatus] || orderStatus)}</p>
+                    <p class="text-gray-300 mb-2">طريقة الدفع: ${escapeHtml(paymentMethod)}</p>
+                    <p class="text-gray-300 mb-2">حالة الدفع: ${escapeHtml(({Pending:"في انتظار الدفع",Partial:"تم دفع العربون",Paid:"مدفوع بالكامل",Failed:"فشل الدفع",Refunded:"تم الاسترداد"})[paymentStatus] || paymentStatus)}</p>
                     <p class="text-gray-300">نسبة العربون: ${depositPercent}%</p>
                 </div>
 
