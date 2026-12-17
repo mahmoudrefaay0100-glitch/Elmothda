@@ -9009,6 +9009,18 @@ function renderAdminOrders() {
    ADMIN ORDER DETAILS - UNITED FURNITURE
 ========================================== */
 
+window.printAdminOrderDetails = function () {
+    const content = document.getElementById('admin-order-details-content');
+    if (!content) return;
+    const printable = content.cloneNode(true);
+    printable.querySelectorAll('.order-print-actions').forEach(node => node.remove());
+    const popup = window.open('', '_blank');
+    if (!popup) { alert('اسمح بفتح النوافذ المنبثقة من الموقع ثم حاول مرة أخرى.'); return; }
+    const order = window.currentAdminOrderForPrint || {};
+    const orderNo = String(order.id || order.order_number || order.orderNumber || '').replace(/[<>&"]/g, '');
+    const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طلب ' + orderNo + '</title><script src="https://cdn.tailwindcss.com"><\\/script><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;color:#171717;background:#fff;padding:18px;line-height:1.7}.order-print-actions{display:none!important}.bg-neutral-800,.bg-neutral-900{background:#fff!important}.text-white,.text-gray-200,.text-gray-300,.text-gray-400,.text-amber-300,.text-yellow-400,.text-brand-amber{color:#171717!important}.border-neutral-700,.border-neutral-800{border-color:#ccc!important}.rounded-xl{border-radius:8px}@media print{body{padding:0}}</style></head><body><header style="text-align:center;border-bottom:3px solid #8B1E2B;padding-bottom:12px;margin-bottom:18px"><h1 style="font-size:23px;font-weight:900;color:#8B1E2B">المتحدة للرتان والأثاث</h1><p>أشمون - محافظة المنوفية - جمهورية مصر العربية</p><h2 style="font-size:18px;font-weight:bold">تفاصيل طلب العميل</h2></header><main id="print-content"></main><footer style="text-align:center;border-top:1px solid #ccc;margin-top:20px;padding-top:10px;font-size:11px">المتحدة للرتان والأثاث</footer><script>document.getElementById("print-content").innerHTML = ' + JSON.stringify(printable.innerHTML) + ';window.onload=function(){setTimeout(function(){window.focus();window.print()},500)};<\\/script></body></html>';
+    popup.document.open(); popup.document.write(html); popup.document.close();
+};
 window.closeAdminOrderDetails = function () {
     const modal = document.getElementById(
         'admin-order-details-modal'
@@ -9316,7 +9328,12 @@ const proofHtml = validProofUrl
             ? createdAtDate.toLocaleString('ar-EG', { dateStyle: 'full', timeStyle: 'short' })
             : 'تاريخ التسجيل غير متاح';
 
+        window.currentAdminOrderForPrint = order;
         content.innerHTML = `
+            <div class="order-print-actions flex flex-wrap gap-3 mb-5">
+                <button type="button" onclick="printAdminOrderDetails()" class="rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold px-5 py-3"><i class="fas fa-print ml-2"></i> طباعة / حفظ PDF</button>
+                <span class="text-xs text-gray-400 self-center">للحفظ اختَر PDF أو Save as PDF من خانة الطابعة.</span>
+            </div>
             <div class="space-y-5 text-right">
 
                 <div class="bg-neutral-800 rounded-xl p-4 border border-brand-amber/40">
