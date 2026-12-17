@@ -822,7 +822,17 @@
                             <span dir="ltr" aria-label="5 من 5 نجوم" class="text-lg tracking-[2px] text-amber-500 drop-shadow-sm">★★★★★</span>
                         </div>
                         <div class="border-b border-gray-100 pb-5">
-                            <p class="text-3xl font-black text-[#b88719]"><span class="text-base font-bold">جنيه</span> ${formatProductPrice(product.price)}</p>
+                            ${(() => {
+                                const currentPrice = Number(product.price) || 0;
+                                const previousPrice = Number(product.old_price ?? product.oldPrice) || 0;
+                                const saving = previousPrice - currentPrice;
+                                const hasDiscount = previousPrice > currentPrice && currentPrice > 0;
+                                return `
+                                    ${hasDiscount ? `<p class="mb-1 text-base font-bold text-gray-400 line-through">${formatProductPrice(previousPrice)} جنيه</p>` : ''}
+                                    <p class="text-3xl font-black text-[#b88719]"><span class="text-base font-bold">جنيه</span> ${formatProductPrice(currentPrice)}</p>
+                                    ${hasDiscount ? `<p class="mt-2 inline-flex rounded-lg bg-green-50 px-3 py-2 text-sm font-extrabold text-green-700">🎉 وفّر ${formatProductPrice(saving)} جنيه مع المتحدة للرتان والأثاث</p>` : ''}
+                                `;
+                            })()}
                             <p class="mt-1 text-xs text-gray-400">السعر شامل تفاصيل المنتج الموضحة</p>
                         </div>
 
