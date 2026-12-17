@@ -6121,6 +6121,10 @@ async function savePaymentOptionsSettings() {
         paymentDepositEnabled: document.getElementById('payment-deposit-enabled').checked,
         paymentWhatsappEnabled: document.getElementById('payment-whatsapp-enabled').checked
     };
+    if (!payload.paymentVisaEnabled && !payload.paymentDepositEnabled && !payload.paymentWhatsappEnabled) {
+        if (message) message.textContent = 'لازم تسيب طريقة دفع واحدة على الأقل ظاهرة للعملاء.';
+        return;
+    }
     try {
         if (button) button.disabled = true;
         if (message) message.textContent = 'جارٍ حفظ طرق الدفع...';
@@ -6142,6 +6146,12 @@ async function savePaymentOptionsSettings() {
 function applyPaymentMethodVisibility() {
     const settings = appState.siteSettings || {};
     const enabled = { card: settings.payment_visa_enabled !== false, deposit: settings.payment_deposit_enabled !== false, whatsapp: settings.payment_whatsapp_enabled === true };
+    const visaControl = document.getElementById('payment-visa-enabled');
+    const depositControl = document.getElementById('payment-deposit-enabled');
+    const whatsappControl = document.getElementById('payment-whatsapp-enabled');
+    if (visaControl) visaControl.checked = enabled.card;
+    if (depositControl) depositControl.checked = enabled.deposit;
+    if (whatsappControl) whatsappControl.checked = enabled.whatsapp;
     const ids = { card: 'payment-option-card', deposit: 'payment-option-deposit', whatsapp: 'payment-option-whatsapp' };
     Object.entries(ids).forEach(([method, id]) => { const option = document.getElementById(id); if (option) option.classList.toggle('hidden', !enabled[method]); });
     const radios = Array.from(document.querySelectorAll('input[name="pay_method"]'));
@@ -7358,6 +7368,12 @@ const paymentMethod =
             ? 'WhatsApp'
             : 'Visa / Mastercard';
 
+    let whatsappCheckoutWindow = null;
+    if (paymentMethod === 'WhatsApp') {
+        // فتح نافذة فارغة فور ضغط العميل حتى لا يمنع المتصفح فتح واتساب بعد الحفظ.
+        whatsappCheckoutWindow = window.open('about:blank', '_blank');
+    }
+
 window.trackMetaEvent?.('AddPaymentInfo', {
     ...window.getMetaCartPayload?.(currentCart, total),
     content_category: 'checkout',
@@ -7368,18 +7384,18 @@ window.trackMetaEvent?.('AddPaymentInfo', {
 /* نسبة الـ Deposit */
 const depositPercent =
     paymentMethod === 'Deposit'
-        ? Number(
-            appState.depositPercent || 30
-        )
-        : 100;
+        ? Number(appState.depositPercent || 30)
+        : paymentMethod === 'WhatsApp'
+            ? 0
+            : 100;
 
 /* قيمة الـ Deposit */
 const depositAmount =
     paymentMethod === 'Deposit'
-        ? Math.round(
-            total * depositPercent / 100
-        )
-        : total;
+        ? Math.round(total * depositPercent / 100)
+        : paymentMethod === 'WhatsApp'
+            ? 0
+            : total;
 
 /* المتبقي */
 const remainingAmount =
@@ -7520,7 +7536,12 @@ remainingAmount:
                 'إجمالي الطلب: ' + Number(data.order?.total ?? total).toLocaleString('ar-EG') + ' ج.م'
             ].join('\n');
             const waUrl = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(waMessage);
-            window.open(waUrl, '_blank', 'noopener');
+            if (whatsappCheckoutWindow && !whatsappCheckoutWindow.closed) {
+                whatsappCheckoutWindow.location.href = waUrl;
+            } else {
+                window.location.href = waUrl;
+                return;
+            }
         }
 
         if (paymentMethod === 'Visa / Mastercard') {
@@ -7548,6 +7569,10 @@ remainingAmount:
         }
 
     } catch (error) {
+
+        if (whatsappCheckoutWindow && !whatsappCheckoutWindow.closed) {
+            whatsappCheckoutWindow.close();
+        }
 
         console.error(
             'CREATE ORDER ERROR:',
