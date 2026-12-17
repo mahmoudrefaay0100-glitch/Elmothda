@@ -541,13 +541,35 @@
                 loading.textContent = 'تعذر تجهيز الطلب. حدّث الصفحة وحاول مرة أخرى.';
                 return;
             }
-            state.ready = true;
-            loading.remove();
-            const buyButton = document.getElementById('buy-now-product');
-            if (buyButton) {
-                buyButton.disabled = false;
-                buyButton.innerHTML = '<span>⚡</span> اشترِ الآن — أكمل طلبك';
-            }
+            // انتظر ظهور نافذة التخصيص داخل المتجر قبل اعتبار التحضير مكتملًا.
+            let checks = 0;
+            const waitForCustomizer = function() {
+                const modal = frame.contentDocument?.getElementById('product-detail-modal');
+                const isOpen = modal && !modal.classList.contains('hidden') &&
+                    modal.getAttribute('aria-hidden') !== 'true';
+
+                if (isOpen) {
+                    state.ready = true;
+                    loading.remove();
+                    const buyButton = document.getElementById('buy-now-product');
+                    if (buyButton) {
+                        buyButton.disabled = false;
+                        buyButton.innerHTML = '<span>⚡</span> اشترِ الآن — أكمل طلبك';
+                    }
+                    return;
+                }
+
+                checks += 1;
+                if (checks < 100) {
+                    window.setTimeout(waitForCustomizer, 120);
+                } else {
+                    state.error = true;
+                    loading.textContent = 'تأخر تجهيز المنتج. يمكنك الانتظار قليلًا أو تحديث الصفحة.';
+                    const buyButton = document.getElementById('buy-now-product');
+                    if (buyButton) buyButton.disabled = false;
+                }
+            };
+            waitForCustomizer();
         });
         frame.addEventListener('error', function() {
             state.error = true;
