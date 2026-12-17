@@ -397,8 +397,7 @@
                 style.textContent = `
                     html,
                     body {
-                        margin: 0 !important;
-                        padding: 0 !important;
+                        margin: 0 !important;                        padding: 0 !important;
                         min-height: 100% !important;
                         background: #111 !important;
                         overflow-x: hidden !important;
@@ -744,6 +743,9 @@
 
                 price: Number(item.price) || 0,
 
+                // احتفظ بالسعر القديم القادم من API لعرض الخصم في صفحة المنتج.
+                old_price: Number(item.old_price ?? item.oldPrice) || 0,
+
                 images: productImages,
 
                 image:
@@ -797,8 +799,7 @@
                                                         <img src="${safe(image)}" alt="${safe(product.title)} - ${index + 1}" loading="lazy" class="h-full w-full object-cover">
                                                     </button>
                                                 `;
-                                            }).join('')}
-                                        </div>
+                                            }).join('')}                                        </div>
                                     `
                                     : ''
                             }
