@@ -8067,15 +8067,53 @@ const orderId = enteredOrderId
             );
 
         const displayedOrderCode = 'MOTA' + String(order.order_number ?? '').replace(/^ORD-/i, '').replace(/^MOTA/i, '');
+        const progressSteps = [
+            { key: 'New', label: 'تم استلام الطلب', icon: 'fa-clipboard-check' },
+            { key: 'Confirmed', label: 'تم تأكيد الطلب', icon: 'fa-circle-check' },
+            { key: 'Shipped', label: 'خرج للشحن', icon: 'fa-truck-fast' },
+            { key: 'Delivered', label: 'تم التسليم', icon: 'fa-house-circle-check' }
+        ];
+        const normalizedStatus = String(status).toLowerCase();
+        const progressIndex = normalizedStatus === 'confirmed' ? 1
+            : normalizedStatus === 'shipped' ? 2
+            : normalizedStatus === 'delivered' ? 3 : 0;
+        const isCancelled = normalizedStatus === 'cancelled' || normalizedStatus === 'canceled';
+        const progressWidth = (progressIndex / 3) * 75;
+        const progressHtml = isCancelled
+            ? '<div class="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-5"><i class="fas fa-circle-xmark text-red-400 text-3xl"></i><p class="text-red-400 font-black text-xl mt-2">تم إلغاء الطلب</p><p class="text-gray-300 text-xs mt-2">لو محتاج مساعدة بخصوص الطلب، تواصل مع خدمة عملاء المتحدة.</p></div>'
+            : '<div class="mt-8 px-1">' +
+                '<div class="relative">' +
+                    '<div class="absolute top-5 right-[12.5%] w-[75%] h-1.5 rounded-full bg-neutral-800"></div>' +
+                    '<div class="absolute top-5 right-[12.5%] h-1.5 rounded-full bg-gradient-to-l from-amber-400 to-green-500 transition-all duration-700" style="width:' + progressWidth + '%"></div>' +
+                    '<div class="relative flex justify-between items-start">' +
+                        progressSteps.map((step, index) => {
+                            const completed = index <= progressIndex;
+                            const current = index === progressIndex;
+                            return '<div class="flex flex-col items-center text-center" style="width:25%">' +
+                                '<div class="w-11 h-11 rounded-full flex items-center justify-center border-2 ' +
+                                    (completed ? 'bg-green-500/15 border-green-400 text-green-300 shadow-lg shadow-green-500/10' : 'bg-neutral-900 border-neutral-700 text-gray-500') +
+                                    (current ? ' ring-4 ring-amber-400/15 scale-110' : '') + '">' +
+                                    '<i class="fas ' + step.icon + ' text-base"></i></div>' +
+                                '<p class="text-[10px] sm:text-xs font-bold mt-3 leading-5 ' + (completed ? 'text-white' : 'text-gray-500') + '">' + step.label + '</p>' +
+                                (current ? '<span class="text-[9px] text-amber-300 mt-1 font-bold">أنت هنا</span>' : '') +
+                            '</div>';
+                        }).join('') +
+                    '</div>' +
+                '</div>' +
+                '<div class="mt-6 rounded-xl border border-green-500/20 bg-green-500/5 px-4 py-3 text-center">' +
+                    '<p class="text-green-300 text-sm font-extrabold"><i class="fas fa-check-circle ml-1"></i> ' + statusLabel + '</p>' +
+                    '<p class="text-gray-400 text-[11px] mt-1">هنحدّث مسار طلبك هنا مع كل مرحلة لحد ما تستلمه.</p>' +
+                '</div>' +
+            '</div>';
 
         container.innerHTML =
-            '<div class="bg-black rounded-2xl border border-neutral-800 p-6 sm:p-8 text-center space-y-6" dir="rtl">' +
-                '<div><p class="text-gray-500 text-xs mb-2">رقم الطلب</p><p class="text-white font-black text-lg">' + displayedOrderCode + '</p></div>' +
-                '<div class="border-t border-neutral-800 pt-6">' +
-                    '<p class="text-gray-400 text-sm mb-4">حالة طلبك الحالية</p>' +
-                    '<div class="mx-auto w-20 h-20 rounded-full flex items-center justify-center bg-neutral-900 border border-neutral-700"><i class="fas ' + statusIcon + ' ' + statusColor + ' text-4xl"></i></div>' +
-                    '<p class="' + statusColor + ' text-2xl font-black mt-4">' + statusLabel + '</p>' +
-                    '<p class="text-gray-500 text-xs mt-3">يتم تحديث الحالة من خلال المتحدة للرتان والأثاث.</p>' +
+            '<div class="bg-black rounded-2xl border border-neutral-800 p-5 sm:p-8 text-center space-y-5" dir="rtl">' +
+                '<div><p class="text-gray-500 text-xs mb-2">رقم الطلب</p><p class="text-white font-black text-lg tracking-wide">' + displayedOrderCode + '</p></div>' +
+                '<div class="border-t border-neutral-800 pt-5">' +
+                    '<p class="text-gray-400 text-sm mb-2">رحلة طلبك مع المتحدة</p>' +
+                    '<p class="' + statusColor + ' text-xl font-black">' + statusLabel + '</p>' +
+                    progressHtml +
+                    '<p class="text-gray-500 text-[10px] mt-5">يتم تحديث حالة الطلب تلقائيًا عند اعتماد كل مرحلة من فريق المتحدة للرتان والأثاث.</p>' +
                 '</div>' +
             '</div>';
 
