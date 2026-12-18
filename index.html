@@ -671,19 +671,21 @@
             <div class="relative bg-neutral-950 overflow-hidden py-6 md:py-10 border-b border-neutral-800">
                 <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-brand-wine/20 via-neutral-950 to-neutral-950"></div>
                 <div class="max-w-5xl mx-auto px-3 sm:px-6 relative z-10">
-                    <img
-                        id="hero-banner-img"
-                        src="united-home-hero-publish.jpg.png"
-                        alt="المتحدة للرتان والأثاث - خصم 10% على أثاث الكافيهات والمطاعم والفنادق"
-                        class="block w-full h-auto max-h-[760px] object-contain mx-auto rounded-2xl border border-brand-amber/30 shadow-2xl"
-                        fetchpriority="high"
-                        loading="eager"
-                        decoding="async"
-                    >
-                    <div class="flex flex-wrap gap-3 justify-center pt-5">
-                        <a href="/sales.html" class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#F5D77B] bg-gradient-to-l from-[#D4AF37] via-[#F3C65B] to-[#E87A18] px-8 py-3.5 text-base sm:text-lg font-black text-[#241006] shadow-[0_8px_28px_rgba(212,175,55,.35)] transition hover:-translate-y-0.5 hover:brightness-110 focus:outline-none focus:ring-4 focus:ring-amber-300/50" aria-label="ابدأ طلبك الآن - الانتقال إلى صفحة المبيعات">
-                            <i class="fas fa-bolt text-lg"></i> ابدأ طلبك الآن <i class="fas fa-arrow-left"></i>
+                    <div class="relative w-full">
+                        <img
+                            id="hero-banner-img"
+                            src="united-home-hero-publish.jpg.png"
+                            alt="المتحدة للرتان والأثاث - ابدأ طلبك الآن"
+                            class="block w-full h-auto max-h-[760px] object-contain mx-auto rounded-2xl border border-brand-amber/30 shadow-2xl"
+                            fetchpriority="high"
+                            loading="eager"
+                            decoding="async"
+                        >
+                        <a href="/sales.html" class="absolute bottom-4 sm:bottom-7 left-1/2 -translate-x-1/2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#FFF0B0] bg-gradient-to-l from-[#8B1E2B] via-[#A92735] to-[#D4AF37] px-5 sm:px-9 py-3 sm:py-4 text-sm sm:text-xl font-black text-white shadow-[0_8px_30px_rgba(0,0,0,.65)] ring-2 ring-black/30 transition hover:scale-105 hover:brightness-110 focus:outline-none focus:ring-4 focus:ring-amber-200/70" aria-label="ابدأ طلبك الآن - الانتقال إلى صفحة المبيعات">
+                            <i class="fas fa-bolt text-amber-200"></i> ابدأ طلبك الآن <i class="fas fa-arrow-left text-amber-200"></i>
                         </a>
+                    </div>
+                    <div class="flex flex-wrap gap-3 justify-center pt-5">
                         <button onclick="scrollToSection('catalog-section')" class="amber-gradient hover:opacity-90 text-black font-extrabold px-7 py-3 rounded-xl shadow-lg transition flex items-center">
                             <i class="fas fa-couch ml-2"></i> تصفح الكتالوج والمنتجات
                         </button>
