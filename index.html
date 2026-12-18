@@ -8708,6 +8708,12 @@ function renderAdminOrders() {
     if (!tbody) return;
 
     const allOrders = Array.isArray(appState.orders) ? appState.orders : [];
+    // الطلبات الملغاة تظل ظاهرة في الجدول عند اختيار حالتها،
+    // لكنها لا تدخل في مؤشرات الطلبات الفعلية أو إجمالي قيمتها.
+    const dashboardOrders = allOrders.filter(order => {
+        const status = String(order.status || 'New').trim().toLowerCase();
+        return status !== 'cancelled' && status !== 'canceled' && status !== 'deleted';
+    });
     const search = (document.getElementById('admin-orders-search')?.value || '').trim().toLowerCase();
     const statusFilter = document.getElementById('admin-orders-status-filter')?.value || '';
     const paymentFilter = document.getElementById('admin-orders-payment-filter')?.value || '';
@@ -8719,10 +8725,10 @@ function renderAdminOrders() {
         return (!search || haystack.includes(search)) && (!statusFilter || getStatus(order) === statusFilter) && (!paymentFilter || getPayment(order) === paymentFilter);
     });
     const stat = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=Number(value||0).toLocaleString('ar-EG'); };
-    stat('orders-stat-total',allOrders.length);
-    stat('orders-stat-new',allOrders.filter(o=>getStatus(o)==='New').length);
-    stat('orders-stat-progress',allOrders.filter(o=>['Confirmed','Shipped'].includes(getStatus(o))).length);
-    stat('orders-stat-delivered',allOrders.filter(o=>getStatus(o)==='Delivered').length);
+    stat('orders-stat-total',dashboardOrders.length);
+    stat('orders-stat-new',dashboardOrders.filter(o=>getStatus(o)==='New').length);
+    stat('orders-stat-progress',dashboardOrders.filter(o=>['Confirmed','Shipped'].includes(getStatus(o))).length);
+    stat('orders-stat-delivered',dashboardOrders.filter(o=>getStatus(o)==='Delivered').length);
 
     if (orders.length === 0) {
         tbody.innerHTML = `
@@ -8739,7 +8745,10 @@ function renderAdminOrders() {
         const date = new Date(value);
         return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
     };
-    const totalRevenue = allOrders.reduce((sum,order)=>sum+(Number(order.total)||0),0);
+    const totalRevenue = dashboardOrders.reduce((sum,order)=> {
+        const amount = Number(order.total);
+        return sum + (Number.isFinite(amount) && amount > 0 ? amount : 0);
+    }, 0);
     const revenueEl=document.getElementById('total-revenue-display');
     if(revenueEl) revenueEl.textContent='إجمالي قيمة الطلبات: '+money(totalRevenue);
 
