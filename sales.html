@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8B1E2B">
+  <title>ابدأ طلبك | المتحدة للرتان والأثاث</title>
+  <meta name="description" content="تسوق أثاث الرتان للأفراد أو اطلب عرض سعر لتجهيز الكافيهات والمطاعم والفنادق من المتحدة للرتان والأثاث.">
+  <link rel="canonical" href="https://www.elmothdafurniture.com/sales.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root{--wine:#8B1E2B;--wine-dark:#5f111c;--gold:#D4AF37;--amber:#E87A18;--ink:#101010;--panel:#191919;--muted:#c8c8c8}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--ink);color:#fff;font-family:'Tajawal',sans-serif}
+    a{color:inherit;text-decoration:none}
+    .wrap{width:min(1120px,calc(100% - 32px));margin:auto}
+    .top{border-bottom:1px solid #ffffff18;background:#090909}
+    .top-inner{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:18px}
+    .brand img{width:48px;height:48px;object-fit:contain;border-radius:50%;background:#fff;border:2px solid var(--gold)}
+    .back{color:#f4d77a;font-weight:800}
+    .hero{position:relative;isolation:isolate;overflow:hidden;padding:58px 0 48px;background:linear-gradient(110deg,#090909 8%,#251014 55%,#090909)}
+    .hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(0,0,0,.88)),url('/hero-furniture.jpg') center/cover;opacity:.42}
+    .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:34px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;color:#f4d77a;border:1px solid #d4af3755;background:#d4af3712;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800}
+    h1{font-size:clamp(30px,5vw,52px);line-height:1.2;margin:18px 0 12px;font-weight:900}
+    .lead{font-size:18px;line-height:1.9;color:#eee;max-width:620px;margin:0}
+    .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}
+    .btn{display:inline-flex;justify-content:center;align-items:center;gap:9px;border-radius:12px;padding:13px 20px;font-weight:900;border:1px solid transparent;cursor:pointer;font:inherit}
+    .btn-gold{background:linear-gradient(110deg,#e9a52c,#f4d77a);color:#171717}
+    .btn-dark{background:#111;border-color:#ffffff35;color:#fff}
+    .hero-image{width:100%;max-height:330px;object-fit:cover;border-radius:24px;border:1px solid #d4af3780;box-shadow:0 25px 70px #0009}
+    .section{padding:48px 0}
+    .section-title{text-align:center;margin:0 auto 26px;max-width:700px}
+    .section-title h2{font-size:clamp(25px,4vw,36px);margin:0 0 8px;font-weight:900}
+    .section-title p{color:var(--muted);line-height:1.8;margin:0}
+    .cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .card{background:linear-gradient(145deg,#202020,#121212);border:1px solid #d4af374d;border-radius:22px;padding:26px;display:flex;flex-direction:column;min-height:300px}
+    .icon{width:54px;height:54px;display:grid;place-items:center;border-radius:16px;background:#8b1e2b33;color:#f4d77a;font-size:23px}
+    .card h3{font-size:25px;margin:17px 0 8px}
+    .card p{color:#d5d5d5;line-height:1.9;margin:0 0 18px}
+    .card ul{padding-right:20px;color:#eee;line-height:2;margin:0 0 22px}
+    .card .btn{margin-top:auto;width:100%}
+    .form-shell{max-width:760px;margin:auto;background:#171717;border:1px solid #d4af3755;border-radius:22px;padding:26px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    label{display:block;font-weight:800;margin-bottom:7px;color:#f4d77a}
+    input,select,textarea{width:100%;border:1px solid #444;background:#090909;color:#fff;border-radius:10px;padding:13px;font:inherit;outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+    textarea{min-height:105px;resize:vertical}
+    .field-full{grid-column:1/-1}
+    .hint{font-size:13px;color:#bdbdbd;line-height:1.8;margin:12px 0 18px}
+    .submit{width:100%;background:#168b4b;color:#fff;font-weight:900;border:0;border-radius:12px;padding:15px;font:inherit;cursor:pointer}
+    .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+    .trust div{text-align:center;padding:17px 10px;background:#151515;border:1px solid #ffffff16;border-radius:14px;color:#eee;font-weight:800}
+    .trust i{display:block;color:var(--gold);font-size:21px;margin-bottom:8px}
+    footer{border-top:1px solid #ffffff1a;padding:24px 0;color:#bbb;text-align:center;line-height:2}
+    @media(max-width:760px){.hero{padding:38px 0}.hero-grid{grid-template-columns:1fr;gap:22px}.hero-image{max-height:220px}.cards{grid-template-columns:1fr}.section{padding:36px 0}.form-shell{padding:18px}.trust{grid-template-columns:1fr}.brand{font-size:15px}.top-inner{min-height:68px}}
+    @media(max-width:480px){.wrap{width:min(100% - 22px,1120px)}.form-grid{grid-template-columns:1fr}.field-full{grid-column:auto}.hero-actions .btn{width:100%}h1{font-size:32px}}
+  </style>
+  <!-- Meta Pixel: page visit and WhatsApp contact measurement -->
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init','2891143247929680');fbq('track','PageView');
+  </script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="/" aria-label="العودة إلى موقع المتحدة">
+        <img src="/united-logo.jpg" alt="شعار المتحدة">
+        <span>المتحدة للرتان والأثاث</span>
+      </a>
+      <a class="back" href="/"><i class="fa-solid fa-arrow-right"></i> العودة للموقع</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow"><i class="fa-solid fa-couch"></i> تصنيع وتشطيب وتوريد الأثاث</span>
+          <h1>ابدأ طلبك مع <span style="color:#f4d77a">المتحدة</span></h1>
+          <p class="lead">سواء بتجهّز بيتك أو حديقتك، أو بتأسس كافيه أو مطعم أو فندق، اختار الطريق المناسب وخلّينا نساعدك توصل للتجهيز اللي يناسب احتياجك.</p>
+          <div class="hero-actions">
+            <a class="btn btn-gold" href="#choose"><i class="fa-solid fa-arrow-down"></i> اختار طريقة الشراء</a>
+            <a class="btn btn-dark" href="https://wa.me/201042056121" target="_blank" rel="noopener" data-contact="general"><i class="fa-brands fa-whatsapp" style="color:#35d477"></i> تواصل واتساب</a>
+          </div>
+        </div>
+        <img class="hero-image" src="/hero-furniture.jpg" alt="أثاث رتان خارجي من المتحدة" fetchpriority="high">
+      </div>
+    </section>
+
+    <section class="section" id="choose">
+      <div class="wrap">
+        <div class="section-title">
+          <h2>هتشتري بصفتك إيه؟</h2>
+          <p>اختار المسار المناسب؛ هنوصلّك للخطوة التالية من غير تعقيد.</p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <div class="icon"><i class="fa-solid fa-house"></i></div>
+            <h3>شراء للأفراد</h3>
+            <p>اختار الطقم المناسب للحديقة أو التراس أو البلكونة، وشوف المنتجات والتفاصيل قبل ما تطلب.</p>
+            <ul>
+              <li>تصفح المنتجات والصور.</li>
+              <li>اختار الألوان والتنجيد المتاح.</li>
+              <li>أكمل طلبك من المتجر.</li>
+            </ul>
+            <a class="btn btn-gold" href="/#catalog-section"><i class="fa-solid fa-bag-shopping"></i> تصفح المنتجات واطلب</a>
+          </article>
+          <article class="card">
+            <div class="icon"><i class="fa-solid fa-building"></i></div>
+            <h3>تجهيز مشروع أو كميات</h3>
+            <p>حلول تصنيع وتوريد تناسب الكافيهات والمطاعم والفنادق والقرى السياحية والمساحات الخارجية.</p>
+            <ul>
+              <li>اطلب عرض سعر حسب الكمية.</li>
+              <li>وضح نوع النشاط ومكان المشروع.</li>
+              <li>تواصل مباشرة مع فريق المتحدة.</li>
+            </ul>
+            <a class="btn btn-gold" href="#project-form"><i class="fa-solid fa-file-invoice"></i> اطلب عرض سعر لمشروعك</a>
+          </article>
+        </div>
+        <div class="trust">
+          <div><i class="fa-solid fa-industry"></i> تصنيع وتوريد</div>
+          <div><i class="fa-solid fa-palette"></i> اختيارات ألوان وتنجيد</div>
+          <div><i class="fa-solid fa-comments"></i> تواصل مباشر</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="project-form" style="background:#0b0b0b;border-top:1px solid #ffffff12">
+      <div class="wrap">
+        <div class="section-title">
+          <h2>اطلب عرض سعر لمشروعك</h2>
+          <p>اكتب بيانات مبدئية عن المشروع، وسيتم تجهيز رسالة واتساب بالتفاصيل لإرسالها إلى المتحدة.</p>
+        </div>
+        <form class="form-shell" id="quote-form">
+          <div class="form-grid">
+            <div>
+              <label for="customer-name">الاسم</label>
+              <input id="customer-name" name="name" autocomplete="name" placeholder="اسمك أو اسم الشركة" required>
+            </div>
+            <div>
+              <label for="project-type">نوع النشاط</label>
+              <select id="project-type" name="type" required>
+                <option value="">اختر نوع المشروع</option>
+                <option>كافيه</option><option>مطعم</option><option>فندق</option><option>قرية سياحية</option><option>حديقة أو روف</option><option>تجهيز منزل أو فيلا</option><option>نشاط آخر</option>
+              </select>
+            </div>
+            <div>
+              <label for="city">المحافظة / المدينة</label>
+              <input id="city" name="city" placeholder="مثال: المنوفية - أشمون">
+            </div>
+            <div>
+              <label for="quantity">الكمية التقريبية</label>
+              <select id="quantity" name="quantity">
+                <option value="لسه بحدد الكمية">لسه بحدد الكمية</option>
+                <option>طقم واحد</option><option>من 2 إلى 5 أطقم</option><option>من 6 إلى 10 أطقم</option><option>من 11 إلى 20 طقم</option><option>أكثر من 20 طقم</option><option>تجهيز كامل للمشروع</option>
+              </select>
+            </div>
+            <div class="field-full">
+              <label for="details">تفاصيل إضافية (اختياري)</label>
+              <textarea id="details" name="details" placeholder="اكتب المنتجات أو المقاسات أو الألوان المطلوبة..."></textarea>
+            </div>
+          </div>
+          <p class="hint">بالضغط على الزر سيتم فتح واتساب برسالة جاهزة لمراجعتها وإرسالها بنفسك. لا يتم حفظ البيانات في الموقع.</p>
+          <button class="submit" type="submit"><i class="fa-brands fa-whatsapp"></i> إرسال طلب عرض السعر عبر واتساب</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <strong style="color:#f4d77a">المتحدة للرتان والأثاث</strong><br>
+      أشمون - محافظة المنوفية - جمهورية مصر العربية<br>
+      <a href="tel:01042056121" dir="ltr">01042056121</a> ·
+      <a href="https://wa.me/201042056121" target="_blank" rel="noopener" data-contact="footer">واتساب</a> ·
+      <a href="/">الموقع الرئيسي</a>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      var form=document.getElementById('quote-form');
+      form.addEventListener('submit',function(event){
+        event.preventDefault();
+        if(!form.reportValidity()) return;
+        var data=new FormData(form);
+        var lines=[
+          'طلب عرض سعر جديد - المتحدة للرتان والأثاث',
+          'الاسم: '+(data.get('name')||''),
+          'نوع النشاط: '+(data.get('type')||''),
+          'المحافظة / المدينة: '+(data.get('city')||'لم يحدد'),
+          'الكمية التقريبية: '+(data.get('quantity')||'لم تحدد'),
+          'تفاصيل إضافية: '+(data.get('details')||'لا يوجد')
+        ];
+        if(typeof window.fbq==='function') window.fbq('track','Contact',{content_name:'Project quote request'});
+        window.open('https://wa.me/201042056121?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener');
+      });
+      document.querySelectorAll('[data-contact]').forEach(function(link){
+        link.addEventListener('click',function(){if(typeof window.fbq==='function')window.fbq('track','Contact',{content_name:'WhatsApp contact'});});
+      });
+    })();
+  </script>
+</body>
+</html>
