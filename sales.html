@@ -191,8 +191,41 @@
               </select>
             </div>
             <div>
-              <label for="city">المحافظة / المدينة</label>
-              <input id="city" name="city" placeholder="مثال: المنوفية - أشمون">
+              <label for="governorate">المحافظة</label>
+              <select id="governorate" name="governorate" autocomplete="address-level1" required>
+                <option value="">اختر المحافظة</option>
+                <option>القاهرة</option>
+                <option>الجيزة</option>
+                <option>الإسكندرية</option>
+                <option>الدقهلية</option>
+                <option>البحر الأحمر</option>
+                <option>البحيرة</option>
+                <option>الفيوم</option>
+                <option>الغربية</option>
+                <option>الإسماعيلية</option>
+                <option>المنوفية</option>
+                <option>المنيا</option>
+                <option>القليوبية</option>
+                <option>الوادي الجديد</option>
+                <option>السويس</option>
+                <option>أسوان</option>
+                <option>أسيوط</option>
+                <option>بني سويف</option>
+                <option>بورسعيد</option>
+                <option>دمياط</option>
+                <option>الشرقية</option>
+                <option>جنوب سيناء</option>
+                <option>كفر الشيخ</option>
+                <option>مطروح</option>
+                <option>الأقصر</option>
+                <option>قنا</option>
+                <option>شمال سيناء</option>
+                <option>سوهاج</option>
+              </select>
+            </div>
+            <div>
+              <label for="city">المدينة / المركز (اختياري)</label>
+              <input id="city" name="city" autocomplete="address-level2" placeholder="مثال: أشمون">
             </div>
             <div>
               <label for="quantity">الكمية التقريبية</label>
@@ -249,7 +282,8 @@
           'طلب عرض سعر جديد - المتحدة للرتان والأثاث',
           'الاسم: '+(data.get('name')||''),
           'نوع النشاط: '+(data.get('type')||''),
-          'المحافظة / المدينة: '+(data.get('city')||'لم يحدد'),
+          'المحافظة: '+(data.get('governorate')||'لم تحدد'),
+          'المدينة / المركز: '+(data.get('city')||'لم يحدد'),
           'الكمية التقريبية: '+(data.get('quantity')||'لم تحدد'),
           'تفاصيل إضافية: '+(data.get('details')||'لا يوجد')
         ];
