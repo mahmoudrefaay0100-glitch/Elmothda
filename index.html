@@ -408,8 +408,55 @@
 </style>
     <!-- /UNITED DARK CONTRAST -->
 
+
+<style id="united-app-welcome-style">
+  #united-app-welcome{position:fixed;inset:0;z-index:1000000;display:none;align-items:center;justify-content:center;overflow:hidden;background:#100b0c;color:#fff;font-family:'Tajawal',sans-serif;opacity:1;transition:opacity .55s ease}
+  #united-app-welcome.is-visible{display:flex}
+  #united-app-welcome.is-leaving{opacity:0;pointer-events:none}
+  #united-app-welcome .welcome-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+  #united-app-welcome:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,5,7,.56),rgba(15,5,7,.78) 55%,rgba(15,5,7,.96))}
+  #united-app-welcome .welcome-content{position:relative;z-index:1;width:min(92%,560px);text-align:center;padding:30px 18px}
+  #united-app-welcome .welcome-logo-wrap{width:116px;height:116px;margin:0 auto 20px;padding:5px;border-radius:50%;background:linear-gradient(135deg,#f5d77b,#a77b20,#f5d77b);box-shadow:0 12px 40px #0009}
+  #united-app-welcome .welcome-logo{width:100%;height:100%;border-radius:50%;object-fit:contain;background:#fff}
+  #united-app-welcome .welcome-brand{font-size:clamp(25px,6vw,38px);font-weight:900;line-height:1.35;color:#f4d47b;text-shadow:0 3px 18px #000}
+  #united-app-welcome .welcome-thanks{font-size:clamp(19px,4.6vw,25px);font-weight:800;margin-top:22px;line-height:1.7}
+  #united-app-welcome .welcome-copy{font-size:15px;line-height:1.9;color:#f1e7e5;margin:8px auto 0;max-width:440px}
+  #united-app-welcome .welcome-rule{width:76px;height:3px;margin:20px auto;background:linear-gradient(90deg,#8B1E2B,#D4AF37);border-radius:9px}
+  #united-app-welcome .welcome-tag{font-size:13px;font-weight:700;color:#f0cf73;letter-spacing:.2px}
+  @media(max-width:480px){#united-app-welcome .welcome-content{padding:20px 14px}#united-app-welcome .welcome-logo-wrap{width:100px;height:100px;margin-bottom:15px}#united-app-welcome .welcome-copy{font-size:14px}}
+  @media(prefers-reduced-motion:reduce){#united-app-welcome{transition:none}}
+</style>
+
 </head>
     <body class="min-h-screen flex flex-col justify-between">
+
+<div id="united-app-welcome" aria-label="ترحيب المتحدة للرتان والأثاث">
+  <img class="welcome-bg" src="/united-home-hero-publish.jpg.png" alt="" fetchpriority="high">
+  <div class="welcome-content">
+    <div class="welcome-logo-wrap"><img class="welcome-logo" src="/united-logo.jpg" alt="شعار المتحدة للرتان والأثاث"></div>
+    <div class="welcome-brand">المتحدة للرتان والأثاث</div>
+    <div class="welcome-rule"></div>
+    <div class="welcome-thanks">شكراً لاختياركم المتحدة للرتان والأثاث ❤️</div>
+    <p class="welcome-copy">سعداء بثقتكم بنا، ونسعد دائماً بتقديم أفضل تصميمات الأثاث بجودة تليق بكم.</p>
+    <div class="welcome-rule"></div>
+    <div class="welcome-tag">الجودة والذوق الرفيع… عنوان المتحدة</div>
+  </div>
+</div>
+<script id="united-app-welcome-script">
+(function(){
+  var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  standalone = standalone || window.navigator.standalone === true;
+  if (!standalone) return;
+  var welcome = document.getElementById('united-app-welcome');
+  if (!welcome) return;
+  welcome.classList.add('is-visible');
+  window.setTimeout(function(){
+    welcome.classList.add('is-leaving');
+    window.setTimeout(function(){ welcome.remove(); }, 600);
+  }, 2800);
+})();
+</script>
+
 
     <!-- Top Announcement Bar -->
     <div id="top-announcement" class="wine-gradient text-white text-xs sm:text-sm py-2 px-4 text-center font-medium flex justify-between items-center px-6">
