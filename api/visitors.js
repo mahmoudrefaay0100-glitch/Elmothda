@@ -7,7 +7,7 @@ export default async function handler(req, res) {
     const now = Date.now(), nowIso = new Date(now).toISOString(), activeWindow = 2 * 60 * 1000;
 
     if (req.method === 'GET' && String(req.query?.analytics || '') === '1') {
-      const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+      const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
       const anonKey = process.env.SUPABASE_ANON_KEY;
       const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
       if (!token || !anonKey || !adminEmail) return res.status(401).json({ success: false, error: 'سجل دخول الإدارة لعرض التحليلات.' });
@@ -17,7 +17,7 @@ export default async function handler(req, res) {
       if (String(user?.email || '').trim().toLowerCase() !== adminEmail) return res.status(403).json({ success: false, error: 'ليس لديك صلاحية عرض التحليلات.' });
 
       function egyptBoundary(dateText) {
-        const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(dateText || ''));
+        const match = /^(\d{4})-(\d{2})-(\\d{2})$/.exec(String(dateText || ''));
         if (!match) throw new Error('صيغة التاريخ غير صحيحة.');
         const target = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
         let guess = target;
