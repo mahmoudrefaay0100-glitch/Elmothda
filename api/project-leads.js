@@ -19,7 +19,7 @@ async function adminUser(req, url, anonKey) {
 }
 
 export default async function handler(req, res) {
-  const url = process.env.SUPABASE_URL || "https://kxtiqtcxkcwdvljiadfn.supabase.co";
+  const url = (process.env.SUPABASE_URL || "https://kxtiqtcxkcwdvljiadfn.supabase.co").replace(/\\/+$/, "");
   const anonKey = process.env.SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!anonKey || !serviceKey) return json(res, 500, { success: false, error: "إعدادات قاعدة البيانات غير مكتملة" });
