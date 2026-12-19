@@ -345,6 +345,35 @@
       });
     })();
   </script>
+  <script id="united-sales-visitor-tracker">
+    (function () {
+      let visitorId = '';
+      try {
+        visitorId = localStorage.getItem('united_visitor_id') || '';
+        if (!visitorId) {
+          visitorId = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+          localStorage.setItem('united_visitor_id', visitorId);
+        }
+      } catch (error) {
+        visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      }
+      function pingVisitor() {
+        if (document.hidden) return;
+        fetch('/api/visitors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ visitorId: visitorId }),
+          keepalive: true,
+          cache: 'no-store'
+        }).catch(function () {});
+      }
+      pingVisitor();
+      window.setInterval(pingVisitor, 45000);
+      document.addEventListener('visibilitychange', pingVisitor);
+    })();
+  </script>
   <a class="mobile-contact" href="https://wa.me/201042056121" target="_blank" rel="noopener" data-contact="mobile-sticky"><i class="fa-brands fa-whatsapp"></i> اسألنا على واتساب</a>
 </body>
 </html>
