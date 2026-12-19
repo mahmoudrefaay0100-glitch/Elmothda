@@ -58,8 +58,8 @@ export default async function handler(req, res) {
       }
       const [eventRows, orders, visitorRows, activeRows] = await Promise.all([er.json(), or.json(), vr.json(), ar.json()]);
       const events = Array.isArray(eventRows) ? eventRows : [];
-      const confirmedOrders = Array.isArray(orders) ? orders : [];
-      const buyers = new Set(confirmedOrders.map(row => String(row.visitor_id || '')).filter(Boolean));
+      const purchaseEvents = events.filter(row => row.event_type === 'purchase');
+      const buyers = new Set(purchaseEvents.map(row => String(row.visitor_id || '')).filter(Boolean));
       const visitorIds = new Set(events.filter(row => row.event_type === 'page_view').map(row => String(row.visitor_id || '')).filter(Boolean));
       const cartEvents = events.filter(row => row.event_type === 'add_to_cart');
       const cartVisitors = new Set(cartEvents.map(row => String(row.visitor_id || '')).filter(Boolean));
@@ -76,11 +76,11 @@ export default async function handler(req, res) {
         if (event.event_type === 'page_view') day.visitors += 1;
         if (event.event_type === 'add_to_cart') day.addToCart += 1;
       }
-      for (const order of confirmedOrders) {
-        const day = dailyMap.get(cairoDay(order.created_at));
+      for (const purchase of purchaseEvents) {
+        const day = dailyMap.get(cairoDay(purchase.created_at));
         if (day) day.purchases += 1;
       }
-      const totalVisitors = visitorIds.size, purchaseCount = confirmedOrders.length;
+      const totalVisitors = visitorIds.size, purchaseCount = purchaseEvents.length;
       return res.status(200).json({
         success: true, range: { from, to, timezone: 'Africa/Cairo' },
         stats: {
