@@ -242,7 +242,8 @@
               <textarea id="details" name="details" placeholder="اكتب المنتجات أو المقاسات أو الألوان المطلوبة..."></textarea>
             </div>
           </div>
-          <p class="hint">بالضغط على الزر سيتم فتح واتساب برسالة جاهزة لمراجعتها وإرسالها بنفسك. لا يتم حفظ البيانات في الموقع.</p>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px">
+          <p class="hint">سيتم حفظ بيانات طلبك لمتابعته، وفتح واتساب برسالة جاهزة تقدر تراجعها وترسلها بنفسك.</p>
           <button class="submit" type="submit"><i class="fa-brands fa-whatsapp"></i> إرسال طلب عرض السعر عبر واتساب</button>
         </form>
       </div>
@@ -324,25 +325,84 @@
         cityOther.required=isOther;
         if(!isOther) cityOther.value='';
       });
-      form.addEventListener('submit',function(event){
+      form.addEventListener('submit',async function(event){
         event.preventDefault();
         if(!form.reportValidity()) return;
         var data=new FormData(form);
+        var city=data.get('city_other')||data.get('city')||'';
         var lines=[
           'طلب عرض سعر جديد - المتحدة للرتان والأثاث',
           'الاسم: '+(data.get('name')||''),
           'نوع النشاط: '+(data.get('type')||''),
           'المحافظة: '+(data.get('governorate')||'لم تحدد'),
-          'المدينة / المركز: '+(data.get('city_other')||data.get('city')||'لم يحدد'),
+          'المدينة / المركز: '+city,
           'الكمية التقريبية: '+(data.get('quantity')||'لم تحدد'),
           'تفاصيل إضافية: '+(data.get('details')||'لا يوجد')
         ];
+        var whatsappUrl='https://wa.me/201042056121?text='+encodeURIComponent(lines.join('\n'));
+        var whatsappWindow=window.open('about:blank','_blank');
+        var submitButton=form.querySelector('button[type="submit"]');
+        if(submitButton) submitButton.disabled=true;
+        try {
+          var response=await fetch('/api/project-leads',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+              customer_name:data.get('name'),
+              project_type:data.get('type'),
+              governorate:data.get('governorate'),
+              city:city,
+              estimated_quantity:data.get('quantity'),
+              details:data.get('details'),
+              website:data.get('website')
+            })
+          });
+          var result=await response.json();
+          if(!response.ok || !result.success) throw new Error(result.error||'تعذر حفظ الطلب');
+          var hint=form.querySelector('.hint');
+          if(hint) hint.textContent='تم تسجيل طلبك بنجاح. أكمل إرسال التفاصيل عبر واتساب.';
+        } catch(error) {
+          var hint=form.querySelector('.hint');
+          if(hint) hint.textContent='لم نتمكن من حفظ الطلب تلقائيًا؛ واتساب سيفتح لإرسال بياناتك مباشرة.';
+        } finally {
+          if(whatsappWindow) whatsappWindow.location=whatsappUrl;
+          else window.location.href=whatsappUrl;
+          if(submitButton) submitButton.disabled=false;
+        }
         if(typeof window.fbq==='function') window.fbq('track','Contact',{content_name:'Project quote request'});
-        window.open('https://wa.me/201042056121?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener');
       });
       document.querySelectorAll('[data-contact]').forEach(function(link){
         link.addEventListener('click',function(){if(typeof window.fbq==='function')window.fbq('track','Contact',{content_name:'WhatsApp contact'});});
       });
+    })();
+  </script>
+  <script id="united-sales-visitor-tracker">
+    (function () {
+      let visitorId = '';
+      try {
+        visitorId = localStorage.getItem('united_visitor_id') || '';
+        if (!visitorId) {
+          visitorId = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+          localStorage.setItem('united_visitor_id', visitorId);
+        }
+      } catch (error) {
+        visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      }
+      function pingVisitor() {
+        if (document.hidden) return;
+        fetch('/api/visitors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ visitorId: visitorId }),
+          keepalive: true,
+          cache: 'no-store'
+        }).catch(function () {});
+      }
+      pingVisitor();
+      window.setInterval(pingVisitor, 45000);
+      document.addEventListener('visibilitychange', pingVisitor);
     })();
   </script>
   <a class="mobile-contact" href="https://wa.me/201042056121" target="_blank" rel="noopener" data-contact="mobile-sticky"><i class="fa-brands fa-whatsapp"></i> اسألنا على واتساب</a>

@@ -260,7 +260,7 @@
     <style id="united-mobile-storefront">
       @media(max-width:480px) {
         html, body, #app-viewport, #view-store { width:100%; max-width:100%; overflow-x:hidden; }
-        #live-visitors-counter, #gift-board { display:none !important; }
+        #gift-board { display:none !important; }
 
         /* Remove the narrow centered container and black side gutters. */
         #best-sellers-section,
@@ -599,7 +599,7 @@
         ></span>
 
         <span class="text-sm font-bold">
-            <span id="live-visitors-count">20</span>
+            <span id="live-visitors-count">—</span>
             متواجدون الآن
         </span>
     </div>
@@ -607,41 +607,50 @@
 
 <script>
 (function () {
-
-    const countElement =
-        document.getElementById('live-visitors-count');
-
+    const countElement = document.getElementById('live-visitors-count');
     if (!countElement) return;
 
-    // رقم تجميلي بين 20 و30
-    let count =
-        Math.floor(Math.random() * 11) + 20;
-
-    countElement.textContent =
-        count.toLocaleString('ar-EG');
-
-    // تغيير الرقم كل 8 ثواني
-    setInterval(function () {
-
-        const change =
-            Math.floor(Math.random() * 5) - 2;
-
-        count += change;
-
-        // الحفاظ على الرقم بين 20 و30
-        if (count < 20) {
-            count = 20;
+    // معرّف عشوائي ثابت لهذا المتصفح، دون جمع اسم أو رقم هاتف.
+    let visitorId = '';
+    try {
+        visitorId = localStorage.getItem('united_visitor_id') || '';
+        if (!visitorId) {
+            visitorId = (window.crypto && crypto.randomUUID)
+                ? crypto.randomUUID()
+                : 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+            localStorage.setItem('united_visitor_id', visitorId);
         }
+    } catch (error) {
+        visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    }
 
-        if (count > 30) {
-            count = 30;
+    countElement.textContent = '—';
+
+    async function updateActiveVisitors() {
+        try {
+            const response = await fetch('/api/visitors', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ visitorId: visitorId }),
+                cache: 'no-store'
+            });
+            if (!response.ok) throw new Error('visitor counter unavailable');
+            const result = await response.json();
+            if (result && result.success && Number.isFinite(Number(result.count))) {
+                countElement.textContent = Number(result.count).toLocaleString('ar-EG');
+            }
+        } catch (error) {
+            countElement.textContent = '—';
         }
+    }
 
-        countElement.textContent =
-            count.toLocaleString('ar-EG');
-
-    }, 8000);
-
+    updateActiveVisitors();
+    window.setInterval(function () {
+        if (!document.hidden) updateActiveVisitors();
+    }, 45000);
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) updateActiveVisitors();
+    });
 })();
 </script>
     
@@ -697,6 +706,30 @@
                     </div>
                 </div>
             </div>
+
+<!-- إضافة مستقلة لتحويل زوار الصفحة إلى طلبات مشروعات؛ لا تغيّر العروض أو المنتجات الحالية -->
+<section id="project-sales-cta" dir="rtl" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
+  <div class="relative overflow-hidden rounded-2xl border border-amber-400/40 bg-gradient-to-l from-[#351016] via-[#651722] to-[#171313] p-5 sm:p-7 shadow-xl">
+    <div class="absolute -left-10 -top-12 h-40 w-40 rounded-full bg-amber-400/10 blur-2xl pointer-events-none"></div>
+    <div class="relative flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+      <div class="max-w-2xl">
+        <span class="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-black/20 px-3 py-1 text-xs font-bold text-amber-200">
+          <i class="fas fa-building"></i> للكافيهات والمطاعم والفنادق والمشروعات
+        </span>
+        <h2 class="mt-3 text-xl sm:text-2xl font-black text-white">بتجهّز مشروعك أو محتاج كمية؟</h2>
+        <p class="mt-2 text-sm sm:text-base leading-7 text-gray-200">ابعتلنا نوع النشاط والكمية والمحافظة، واطلب عرض سعر مناسب لاحتياج مشروعك من فريق المتحدة.</p>
+      </div>
+      <div class="relative flex flex-col sm:flex-row gap-3 shrink-0">
+        <a href="/sales.html#project-form" class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#e6bd50] to-[#f5dc8b] px-5 py-3 font-black text-[#24170a] shadow-lg transition hover:brightness-110 focus:outline-none focus:ring-4 focus:ring-amber-200/50">
+          <i class="fas fa-file-invoice"></i> اطلب عرض سعر لمشروعك
+        </a>
+        <a href="https://wa.me/201042056121?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D8%A3%D8%B3%D8%AA%D9%81%D8%B3%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%AC%D9%87%D9%8A%D8%B2%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9." target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 rounded-xl border border-green-500/50 bg-black/30 px-5 py-3 font-bold text-white transition hover:bg-green-950/40 focus:outline-none focus:ring-4 focus:ring-green-400/30">
+          <i class="fab fa-whatsapp text-green-400 text-lg"></i> استفسر على واتساب
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- BEST SELLERS SECTION -->
 <section id="best-sellers-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-b border-neutral-800">
@@ -1389,6 +1422,10 @@
                         <i class="fas fa-sliders-h ml-1.5"></i> نصوص وهوية الموقع
                     </button>
                    
+<button onclick="switchAdminTab('project-leads')" id="tab-btn-project-leads" class="px-4 py-2.5 rounded-xl bg-neutral-900 text-gray-300 hover:text-white">
+    <i class="fas fa-clipboard-list ml-1.5"></i> طلبات المشروعات
+</button>
+
 <button
     id="tab-btn-whatsapp-notifications"
     type="button"
@@ -1754,7 +1791,20 @@
     </div>
 </div>
 
-                <!-- SECURITY TAB -->
+                <!-- PROJECT LEADS TAB -->
+<div id="admin-tab-project-leads" class="hidden space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h3 class="text-xl font-bold text-white"><i class="fas fa-clipboard-list text-brand-amber ml-2"></i> طلبات عروض أسعار المشروعات</h3>
+      <p class="text-xs text-gray-400 mt-1">طلبات العملاء المحفوظة من صفحة المشروعات، منفصلة عن الطلبات والفواتير.</p>
+    </div>
+    <button type="button" onclick="loadAdminProjectLeads()" class="bg-neutral-800 border border-neutral-700 text-white px-4 py-2 rounded-xl text-xs font-bold"><i class="fas fa-rotate ml-1"></i> تحديث الطلبات</button>
+  </div>
+  <div id="project-leads-message" class="text-sm text-gray-300" role="status">اضغط تحديث الطلبات لعرض أحدث البيانات.</div>
+  <div id="project-leads-list" class="space-y-3"></div>
+</div>
+
+<!-- SECURITY TAB -->
                 <div id="admin-tab-security" class="hidden space-y-6">
                     <div class="bg-neutral-900 border border-neutral-800 p-6 rounded-2xl max-w-xl space-y-4">
                         <div class="border-b border-neutral-800 pb-3">
@@ -4586,6 +4636,82 @@ async function saveSiteSettings(event) {
         if (message) message.textContent = 'فشل الحفظ: ' + (error.message || 'خطأ غير معروف');
     } finally {
         if (button) button.disabled = false;
+    }
+}
+
+function escapeProjectLeadHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, function (char) {
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char];
+    });
+}
+
+async function loadAdminProjectLeads() {
+    const message = document.getElementById('project-leads-message');
+    const list = document.getElementById('project-leads-list');
+    const token = sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN');
+    if (!token) {
+        if (message) message.textContent = 'انتهت جلسة الدخول. سجل دخول الإدارة مرة أخرى.';
+        return;
+    }
+    if (message) message.textContent = 'جارٍ تحميل طلبات المشروعات...';
+    try {
+        const response = await fetch('/api/project-leads', {
+            headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+            cache: 'no-store'
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'تعذر تحميل الطلبات');
+        const leads = Array.isArray(data.leads) ? data.leads : [];
+        if (message) message.textContent = 'إجمالي الطلبات: ' + leads.length;
+        if (!list) return;
+        if (!leads.length) {
+            list.innerHTML = '<div class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 text-center text-gray-400">لا توجد طلبات مشروعات حتى الآن.</div>';
+            return;
+        }
+        const statuses = [
+            ['new','جديد'],['contacted','تم التواصل'],['quoted','تم إرسال عرض سعر'],['won','تم الاتفاق'],['lost','لم يتم الاتفاق']
+        ];
+        list.innerHTML = leads.map(function (lead) {
+            const id = Number(lead.id);
+            const statusOptions = statuses.map(function (item) {
+                return '<option value="' + item[0] + '"' + (lead.status === item[0] ? ' selected' : '') + '>' + item[1] + '</option>';
+            }).join('');
+            return '<article class="bg-neutral-900 border border-neutral-800 rounded-xl p-4 space-y-3">' +
+                '<div class="flex flex-wrap justify-between gap-2"><strong class="text-white">' + escapeProjectLeadHtml(lead.customer_name) + '</strong><span class="text-xs text-gray-400">' + escapeProjectLeadHtml(new Date(lead.created_at).toLocaleString('ar-EG')) + '</span></div>' +
+                '<div class="grid sm:grid-cols-2 gap-2 text-sm text-gray-300">' +
+                '<div>النشاط: ' + escapeProjectLeadHtml(lead.project_type) + '</div><div>المحافظة: ' + escapeProjectLeadHtml(lead.governorate) + '</div>' +
+                '<div>المدينة: ' + escapeProjectLeadHtml(lead.city) + '</div><div>الكمية: ' + escapeProjectLeadHtml(lead.estimated_quantity || 'غير محددة') + '</div>' +
+                '<div>الهاتف: ' + escapeProjectLeadHtml(lead.phone || 'غير مسجل') + '</div></div>' +
+                (lead.details ? '<p class="text-sm text-gray-300 whitespace-pre-wrap">' + escapeProjectLeadHtml(lead.details) + '</p>' : '') +
+                '<div class="grid sm:grid-cols-2 gap-3"><label class="text-xs text-gray-400">حالة المتابعة<select id="project-lead-status-' + id + '" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + statusOptions + '</select></label>' +
+                '<label class="text-xs text-gray-400">ملاحظات الإدارة<textarea id="project-lead-notes-' + id + '" rows="2" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + escapeProjectLeadHtml(lead.admin_notes || '') + '</textarea></label></div>' +
+                '<div class="flex flex-wrap gap-2"><button type="button" onclick="saveAdminProjectLead(' + id + ')" class="wine-gradient text-white font-bold px-4 py-2 rounded-lg text-sm">حفظ المتابعة</button>' +
+                (lead.phone ? '<a class="bg-neutral-800 text-white px-4 py-2 rounded-lg text-sm" href="https://wa.me/2' + encodeURIComponent(lead.phone.replace(/\D/g,'')) + '" target="_blank" rel="noopener">واتساب العميل</a>' : '') +
+                '</div></article>';
+        }).join('');
+    } catch (error) {
+        if (message) message.textContent = 'فشل تحميل الطلبات: ' + error.message;
+        if (list) list.innerHTML = '';
+    }
+}
+
+async function saveAdminProjectLead(id) {
+    const token = sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN');
+    const statusField = document.getElementById('project-lead-status-' + id);
+    const notesField = document.getElementById('project-lead-notes-' + id);
+    const message = document.getElementById('project-leads-message');
+    if (!token || !statusField || !notesField) return;
+    try {
+        const response = await fetch('/api/project-leads', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            body: JSON.stringify({ id: id, status: statusField.value, admin_notes: notesField.value })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'فشل حفظ المتابعة');
+        if (message) message.textContent = 'تم حفظ متابعة الطلب رقم ' + id + '.';
+    } catch (error) {
+        if (message) message.textContent = 'تعذر حفظ المتابعة: ' + error.message;
     }
 }
 
@@ -8366,7 +8492,8 @@ function switchAdminTab(tabName) {
         'site-settings',
         'security',
         'accounting',
-        'whatsapp-notifications'
+        'whatsapp-notifications',
+        'project-leads'
     ];
 
     // إخفاء جميع التبويبات وإلغاء تمييز أزرارها
@@ -8445,6 +8572,10 @@ function switchAdminTab(tabName) {
         if (usernameField && appState.adminAuth?.username) {
             usernameField.value = appState.adminAuth.username;
         }
+    }
+
+    if (tabName === 'project-leads' && typeof loadAdminProjectLeads === 'function') {
+        loadAdminProjectLeads();
     }
 
     // تحميل إعدادات إشعارات واتساب عند فتح تبويبها
