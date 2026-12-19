@@ -625,19 +625,40 @@
     }
 
     window.unitedVisitorId = visitorId;
+    let visitSessionId = '';
+    try {
+        visitSessionId = sessionStorage.getItem('united_visit_session') || '';
+        if (!visitSessionId) {
+            visitSessionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 's-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+            sessionStorage.setItem('united_visit_session', visitSessionId);
+        }
+    } catch (_) {
+        visitSessionId = 's-' + Date.now().toString(36);
+    }
+    const pageEventKey = 'page:' + visitSessionId + ':' + window.location.pathname;
+    let firstPageView = false;
+    try { firstPageView = sessionStorage.getItem(pageEventKey) !== '1'; } catch (_) { firstPageView = true; }
+    window.trackUnitedAnalyticsEvent = function (eventType, details) {
+        const eventKey = String(eventType || 'event') + ':' + Date.now() + ':' + Math.random().toString(36).slice(2, 10);
+        return fetch('/api/visitors', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ visitorId: visitorId, eventType: eventType, eventKey: eventKey, pageUrl: window.location.pathname }),
+            cache: 'no-store', keepalive: true
+        }).catch(function () {});
+    };
     countElement.textContent = '—';
-    let firstPageView = true;
 
     async function updateActiveVisitors() {
         try {
             const response = await fetch('/api/visitors', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ visitorId: visitorId, pageView: firstPageView, pageUrl: window.location.pathname, referrer: document.referrer }),
+                body: JSON.stringify({ visitorId: visitorId, pageView: firstPageView, eventType: 'page_view', eventKey: pageEventKey, pageUrl: window.location.pathname, referrer: document.referrer }),
                 cache: 'no-store'
             });
             if (!response.ok) throw new Error('visitor counter unavailable');
             firstPageView = false;
+            try { sessionStorage.setItem(pageEventKey, '1'); } catch (_) {}
             const result = await response.json();
             if (result && result.success && Number.isFinite(Number(result.count))) {
                 countElement.textContent = Number(result.count).toLocaleString('ar-EG');
@@ -1813,22 +1834,52 @@
 <!-- VISITOR & BUYER ANALYTICS TAB -->
 <div id="admin-tab-visitor-analytics" class="hidden space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div><h3 class="text-xl font-bold text-white"><i class="fas fa-chart-line text-brand-amber ml-2"></i> الزوار والمشترين</h3><p class="text-xs text-gray-400 mt-1">متابعة الزيارات والطلبات المرتبطة بالزوار من تاريخ تشغيل التتبع الجديد.</p></div>
+    <div><h3 class="text-xl font-bold text-white"><i class="fas fa-chart-line text-brand-amber ml-2"></i> الزوار والعملاء ومسار الشراء</h3><p class="text-xs text-gray-400 mt-1">إحصائيات فعلية للزيارات وإضافة السلة والطلبات المؤكدة، بتوقيت القاهرة.</p></div>
     <button type="button" onclick="loadAdminVisitorAnalytics()" class="bg-neutral-800 border border-neutral-700 text-white px-4 py-2 rounded-xl text-xs font-bold"><i class="fas fa-rotate ml-1"></i> تحديث الإحصائيات</button>
   </div>
-  <div id="visitor-analytics-message" class="text-sm text-gray-300" role="status">جارٍ تجهيز الإحصائيات...</div>
-  <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
+  <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 space-y-3">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <label class="text-xs text-gray-300">الفترة
+        <select id="va-preset" onchange="applyVisitorAnalyticsPreset(this.value)" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">
+          <option value="today">اليوم</option><option value="yesterday">أمس</option><option value="7" selected>آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="this-month">هذا الشهر</option><option value="last-month">الشهر الماضي</option><option value="custom">فترة مخصصة</option>
+        </select>
+      </label>
+      <label class="text-xs text-gray-300">من تاريخ
+        <input id="va-from" type="date" onchange="document.getElementById('va-preset').value='custom'" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">
+      </label>
+      <label class="text-xs text-gray-300">إلى تاريخ
+        <input id="va-to" type="date" onchange="document.getElementById('va-preset').value='custom'" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">
+      </label>
+    </div>
+    <div id="visitor-analytics-message" class="text-sm text-gray-300" role="status">جارٍ تجهيز الإحصائيات...</div>
+  </div>
+  <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
     <div class="admin-order-stat"><span class="text-xs text-gray-400">متواجدون الآن</span><strong id="va-active">—</strong></div>
-    <div class="admin-order-stat"><span class="text-xs text-gray-400">زوار مميزون</span><strong id="va-visitors">—</strong></div>
-    <div class="admin-order-stat"><span class="text-xs text-gray-400">مشاهدات الصفحات</span><strong id="va-pageviews">—</strong></div>
-    <div class="admin-order-stat"><span class="text-xs text-gray-400">زوار أنشأوا طلبًا</span><strong id="va-buyers">—</strong></div>
-    <div class="admin-order-stat"><span class="text-xs text-gray-400">زوار لم ينشئوا طلبًا</span><strong id="va-nonbuyers">—</strong></div>
-    <div class="admin-order-stat"><span class="text-xs text-gray-400">معدل التحويل إلى طلب</span><strong id="va-conversion">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">الزوار الفريدون</span><strong id="va-visitors">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">إجمالي مشاهدات الصفحات</span><strong id="va-pageviews">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">إضافات للسلة</span><strong id="va-cart">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">عملاء أضافوا للسلة</span><strong id="va-cart-visitors">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">عمليات الشراء المؤكدة</span><strong id="va-purchases">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">عملاء اشتروا</span><strong id="va-buyers">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">زوار لم يشتروا</span><strong id="va-nonbuyers">—</strong></div>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-4"><span class="text-xs text-gray-400">من زيارة إلى السلة</span><strong id="va-visitor-cart-rate" class="block text-xl text-amber-300 mt-2">—</strong></div>
+    <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-4"><span class="text-xs text-gray-400">من السلة إلى الشراء</span><strong id="va-cart-purchase-rate" class="block text-xl text-amber-300 mt-2">—</strong></div>
+    <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-4"><span class="text-xs text-gray-400">من زيارة إلى الشراء</span><strong id="va-conversion" class="block text-xl text-emerald-400 mt-2">—</strong></div>
+  </div>
+  <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="font-bold text-white">الرسم البياني اليومي</h4><div class="flex flex-wrap gap-3 text-[11px] text-gray-400"><span>● زيارات</span><span class="text-amber-300">● سلة</span><span class="text-emerald-400">● مشتريات</span></div></div>
+    <div id="va-chart" class="flex items-end gap-2 overflow-x-auto min-h-44 pb-2"><p class="text-sm text-gray-500">لا توجد بيانات للفترة.</p></div>
   </div>
   <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 space-y-3">
-    <div class="flex items-center justify-between gap-2"><h4 class="font-bold text-white">أحدث الزوار</h4><span class="text-xs text-gray-500">آخر 100 زائر</span></div>
+    <h4 class="font-bold text-white">تفاصيل الأداء يومًا بيوم</h4>
+    <div class="overflow-x-auto"><table class="w-full text-xs text-right min-w-[520px]"><thead><tr class="text-gray-400 border-b border-neutral-700"><th class="p-3">التاريخ</th><th class="p-3">الزوار</th><th class="p-3">إضافات السلة</th><th class="p-3">المشتريات المؤكدة</th></tr></thead><tbody id="va-daily-table" class="text-gray-200"><tr><td colspan="4" class="p-4 text-center text-gray-500">لا توجد بيانات بعد.</td></tr></tbody></table></div>
+  </div>
+  <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 space-y-3">
+    <div class="flex items-center justify-between gap-2"><h4 class="font-bold text-white">الزوار المسجلون في الفترة</h4><span class="text-xs text-gray-500">حتى 100 زائر</span></div>
     <div id="visitor-analytics-list" class="space-y-2"><p class="text-sm text-gray-500">لا توجد بيانات بعد.</p></div>
-    <p class="text-[11px] text-gray-500 leading-6">يتم احتساب المشتري عند إنشاء طلب جديد من نفس المتصفح. الطلبات القديمة أو الطلبات التي أُنشئت قبل تشغيل الربط لن يمكن نسبتها إلى زائر سابق.</p>
+    <p class="text-[11px] text-gray-500 leading-6">يُسجل الزائر مرة واحدة لكل متصفح، وتُمنع إعادة تحميل الصفحة من تكرار الزيارة نفسها داخل الجلسة. تُحتسب المشتريات عند تحويل الطلب إلى «مؤكد» فقط. التتبع الجديد يبدأ من تاريخ نشره ولا ينشئ بيانات تاريخية غير موجودة.</p>
   </div>
 </div>
 
@@ -4667,29 +4718,65 @@ async function saveSiteSettings(event) {
     }
 }
 
+function visitorAnalyticsLocalDate(date) {
+    const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, '0'), d = String(date.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+}
+function applyVisitorAnalyticsPreset(preset) {
+    const from = document.getElementById('va-from'), to = document.getElementById('va-to');
+    if (!from || !to) return;
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    let start = new Date(today), end = new Date(today);
+    if (preset === 'yesterday') { start.setDate(start.getDate() - 1); end = new Date(start); }
+    else if (preset === '7' || preset === '30') start.setDate(start.getDate() - (Number(preset) - 1));
+    else if (preset === 'this-month') start = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+    else if (preset === 'last-month') { start = new Date(today.getFullYear(), today.getMonth() - 1, 1, 12); end = new Date(today.getFullYear(), today.getMonth(), 0, 12); }
+    else if (preset === 'custom') return;
+    from.value = visitorAnalyticsLocalDate(start); to.value = visitorAnalyticsLocalDate(end);
+    loadAdminVisitorAnalytics();
+}
 async function loadAdminVisitorAnalytics() {
     const message = document.getElementById('visitor-analytics-message');
     const list = document.getElementById('visitor-analytics-list');
     const token = sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN');
     if (!token) { if (message) message.textContent = 'انتهت جلسة الدخول. سجل دخول الإدارة مرة أخرى.'; return; }
-    if (message) message.textContent = 'جارٍ تحميل بيانات الزوار والمشترين...';
+    const from = document.getElementById('va-from'), to = document.getElementById('va-to');
+    if (!from.value || !to.value) applyVisitorAnalyticsPreset('7');
+    if (from.value > to.value) { if (message) message.textContent = 'تاريخ البداية يجب أن يكون قبل تاريخ النهاية.'; return; }
+    if (message) message.textContent = 'جارٍ تحميل بيانات الفترة المحددة...';
     try {
-        const response = await fetch('/api/visitors?analytics=1', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, cache: 'no-store' });
+        const query = '?analytics=1&from=' + encodeURIComponent(from.value) + '&to=' + encodeURIComponent(to.value);
+        const response = await fetch('/api/visitors' + query, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, cache: 'no-store' });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || 'تعذر تحميل التحليلات');
         const stats = data.stats || {}, fmt = value => Number(value || 0).toLocaleString('ar-EG');
         const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
         set('va-active', fmt(stats.activeVisitors)); set('va-visitors', fmt(stats.totalVisitors));
-        set('va-pageviews', fmt(stats.pageViews)); set('va-buyers', fmt(stats.buyers));
-        set('va-nonbuyers', fmt(stats.visitorsWithoutOrder)); set('va-conversion', fmt(stats.conversionRate) + '%');
-        if (message) message.textContent = 'الطلبات المرتبطة بزوار: ' + fmt(stats.orders) + (data.limited ? ' — البيانات وصلت للحد الحالي.' : '');
+        set('va-pageviews', fmt(stats.pageViews)); set('va-cart', fmt(stats.addToCart));
+        set('va-cart-visitors', fmt(stats.cartVisitors)); set('va-buyers', fmt(stats.buyers));
+        set('va-purchases', fmt(stats.purchases)); set('va-nonbuyers', fmt(stats.visitorsWithoutOrder));
+        set('va-visitor-cart-rate', fmt(stats.visitorToCartRate) + '%');
+        set('va-cart-purchase-rate', fmt(stats.cartToPurchaseRate) + '%');
+        set('va-conversion', fmt(stats.conversionRate) + '%');
+        if (message) message.textContent = 'الفترة: ' + from.value + ' إلى ' + to.value + ' — التوقيت المحلي لمصر' + (data.limited ? ' — وصلت البيانات للحد الأقصى المعروض.' : '');
+        const daily = Array.isArray(data.daily) ? data.daily : [];
+        const table = document.getElementById('va-daily-table');
+        const chart = document.getElementById('va-chart');
+        if (table) table.innerHTML = daily.length ? daily.map(day => '<tr class="border-b border-neutral-800"><td class="p-3">' + escapeProjectLeadHtml(day.date) + '</td><td class="p-3">' + fmt(day.visitors) + '</td><td class="p-3 text-amber-300">' + fmt(day.addToCart) + '</td><td class="p-3 text-emerald-400">' + fmt(day.purchases) + '</td></tr>').join('') : '<tr><td colspan="4" class="p-4 text-center text-gray-500">لا توجد بيانات للفترة.</td></tr>';
+        if (chart) {
+            const max = Math.max(1, ...daily.flatMap(day => [Number(day.visitors) || 0, Number(day.addToCart) || 0, Number(day.purchases) || 0]));
+            chart.innerHTML = daily.length ? daily.map(day => {
+                const heights = [day.visitors, day.addToCart, day.purchases].map(value => Math.max(value ? 4 : 1, (Number(value || 0) / max) * 128));
+                return '<div class="flex flex-col items-center gap-2 min-w-[42px] flex-1"><div class="h-36 flex items-end gap-1"><div title="زيارات: ' + fmt(day.visitors) + '" class="w-3 rounded-t bg-sky-500" style="height:' + heights[0] + 'px"></div><div title="سلة: ' + fmt(day.addToCart) + '" class="w-3 rounded-t bg-amber-400" style="height:' + heights[1] + 'px"></div><div title="مشتريات: ' + fmt(day.purchases) + '" class="w-3 rounded-t bg-emerald-500" style="height:' + heights[2] + 'px"></div></div><span class="text-[10px] text-gray-400 whitespace-nowrap">' + escapeProjectLeadHtml(day.date.slice(5)) + '</span></div>';
+            }).join('') : '<p class="text-sm text-gray-500">لا توجد بيانات للفترة.</p>';
+        }
         if (list) {
             const visitors = Array.isArray(data.visitors) ? data.visitors : [];
-            if (!visitors.length) list.innerHTML = '<p class="text-sm text-gray-500 text-center py-5">لم تُسجل زيارات جديدة بعد تشغيل التتبع.</p>';
+            if (!visitors.length) list.innerHTML = '<p class="text-sm text-gray-500 text-center py-5">لا توجد زيارات مسجلة في الفترة المحددة حتى الآن.</p>';
             else list.innerHTML = visitors.map(visitor => {
-                const esc = escapeProjectLeadHtml, date = visitor.last_seen ? new Date(visitor.last_seen).toLocaleString('ar-EG') : '—';
-                const status = visitor.converted ? '<span class="text-emerald-400 font-bold">أنشأ طلبًا</span>' : '<span class="text-amber-300">لم ينشئ طلبًا</span>';
-                return '<div class="flex flex-wrap items-center justify-between gap-3 bg-black border border-neutral-800 rounded-xl p-3 text-xs"><div class="min-w-0"><div class="text-white font-bold">' + esc(visitor.last_page || visitor.first_page || '/') + '</div><div class="text-gray-500 mt-1">آخر زيارة: ' + esc(date) + ' · مشاهدات: ' + fmt(visitor.visit_count) + '</div></div><div class="text-left">' + status + '<div class="text-gray-500 mt-1">' + esc(visitor.source || 'دخول مباشر') + '</div></div></div>';
+                const date = visitor.last_seen ? new Date(visitor.last_seen).toLocaleString('ar-EG') : '—';
+                const status = visitor.converted ? '<span class="text-emerald-400 font-bold">طلب مؤكد</span>' : '<span class="text-amber-300">لم يشترِ بعد</span>';
+                return '<div class="flex flex-wrap items-center justify-between gap-3 bg-black border border-neutral-800 rounded-xl p-3 text-xs"><div class="min-w-0"><div class="text-white font-bold">' + escapeProjectLeadHtml(visitor.last_page || visitor.first_page || '/') + '</div><div class="text-gray-500 mt-1">آخر زيارة: ' + escapeProjectLeadHtml(date) + ' · مشاهدات مسجلة: ' + fmt(visitor.visit_count) + '</div></div><div class="text-left">' + status + '<div class="text-gray-500 mt-1">' + escapeProjectLeadHtml(visitor.source || 'دخول مباشر') + '</div></div></div>';
             }).join('');
         }
     } catch (error) {
@@ -5647,6 +5734,7 @@ function confirmAddToCart(goToCheckout = false) {
 
     // إضافة المنتج مرة واحدة فقط.
     currentCart.push(cartItem);
+    window.trackUnitedAnalyticsEvent?.('add_to_cart', { productId: productId });
 
     window.trackMetaEvent?.('AddToCart', {
         ...window.getMetaCartPayload?.([cartItem], Number(cartItem.lineTotal) || 0),
@@ -8641,7 +8729,9 @@ function switchAdminTab(tabName) {
     }
 
     if (tabName === 'visitor-analytics' && typeof loadAdminVisitorAnalytics === 'function') {
-        loadAdminVisitorAnalytics();
+        const fromInput = document.getElementById('va-from');
+        if (fromInput && !fromInput.value) applyVisitorAnalyticsPreset('7');
+        else loadAdminVisitorAnalytics();
     }
 
     // تحميل إعدادات إشعارات واتساب عند فتح تبويبها
