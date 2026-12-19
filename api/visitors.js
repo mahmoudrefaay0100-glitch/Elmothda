@@ -61,14 +61,23 @@ export default async function handler(req, res) {
       const buyers = new Set(purchaseEvents.map(row => String(row.visitor_id || '')).filter(Boolean));
       const visitorIds = new Set(events.filter(row => row.event_type === 'page_view').map(row => String(row.visitor_id || '')).filter(Boolean));
       const cartEvents = events.filter(row => row.event_type === 'add_to_cart');
+      const removeCartEvents = events.filter(row => row.event_type === 'remove_from_cart');
       const cartVisitors = new Set(cartEvents.map(row => String(row.visitor_id || '')).filter(Boolean));
-      const cartBuyers = new Set(Array.from(buyers).filter(visitorId => cartVisitors.has(visitorId)));
+      const cartActivityByVisitor = new Map();
+      for (const event of events) {
+        if (!event.visitor_id || !['add_to_cart', 'remove_from_cart'].includes(event.event_type)) continue;
+        const visitorId = String(event.visitor_id);
+        cartActivityByVisitor.set(visitorId, (cartActivityByVisitor.get(visitorId) || 0) + (event.event_type === 'add_to_cart' ? 1 : -1));
+      }
+      const visitorsWithItemsInCart = new Set(Array.from(cartActivityByVisitor).filter(([, net]) => net > 0).map(([visitorId]) => visitorId));
+      const cartBuyers = new Set(Array.from(buyers).filter(visitorId => visitorsWithItemsInCart.has(visitorId)));
+      const netAddToCart = cartEvents.length - removeCartEvents.length;
       const dailyMap = new Map();
       const dailyVisitorSets = new Map();
       const cursor = new Date(startIso);
       while (cursor < new Date(endIso)) {
         const day = cairoDay(cursor.toISOString());
-        dailyMap.set(day, { date: day, visitors: 0, addToCart: 0, purchases: 0 });
+        dailyMap.set(day, { date: day, visitors: 0, addToCart: 0, removeFromCart: 0, netAddToCart: 0, purchases: 0 });
         dailyVisitorSets.set(day, new Set());
         cursor.setUTCDate(cursor.getUTCDate() + 1);
       }
@@ -77,7 +86,9 @@ export default async function handler(req, res) {
         if (!day) continue;
         if (event.event_type === 'page_view' && event.visitor_id) dailyVisitorSets.get(cairoDay(event.created_at))?.add(String(event.visitor_id));
         if (event.event_type === 'add_to_cart') day.addToCart += 1;
+        if (event.event_type === 'remove_from_cart') day.removeFromCart += 1;
       }
+      for (const day of dailyMap.values()) day.netAddToCart = day.addToCart - day.removeFromCart;
       for (const [day, visitorSet] of dailyVisitorSets) dailyMap.get(day).visitors = visitorSet.size;
       for (const purchase of purchaseEvents) {
         const day = dailyMap.get(cairoDay(purchase.created_at));
@@ -91,6 +102,8 @@ export default async function handler(req, res) {
           totalVisitors,
           pageViews: events.filter(row => row.event_type === 'page_view').length,
           addToCart: cartEvents.length,
+          removeFromCart: removeCartEvents.length,
+          netAddToCart,
           cartVisitors: cartVisitors.size,
           buyers: buyers.size,
           purchases: purchaseCount,
@@ -114,7 +127,7 @@ export default async function handler(req, res) {
       if (!active.ok) return res.status(active.status).json({ success: false, error: (await active.text()) || 'Failed to update visitor' });
 
       const eventType = String(body.eventType || '').trim();
-      if (['page_view', 'add_to_cart'].includes(eventType)) {
+      if (['page_view', 'add_to_cart', 'remove_from_cart'].includes(eventType)) {
         const eventKey = String(body.eventKey || '').trim().slice(0, 180);
         if (eventKey) {
           const eventResponse = await fetch(`${SUPABASE_URL}/rest/v1/analytics_events?on_conflict=event_key`, {
