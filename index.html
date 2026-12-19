@@ -13663,14 +13663,28 @@ function toDateTimeLocal(value) {
             recognition.start();
         }
 
+        let aiChatHistory = [];
+
         async function sendAIMessage() {
             const input = document.getElementById('ai-user-input');
-            const msg = input.value.trim();
+            const msg = input ? input.value.trim() : '';
             if (!msg) return;
+
             const box = document.getElementById('ai-messages-box');
-            box.innerHTML += `<div class="bg-brand-wine p-3 rounded-2xl rounded-tl-none text-white max-w-[85%] mr-auto font-bold">${msg}</div>`;
+            if (!box) return;
+
+            function appendChatMessage(text, isUser) {
+                const messageElement = document.createElement('div');
+                messageElement.className = isUser
+                    ? 'bg-brand-wine p-3 rounded-2xl rounded-tl-none text-white max-w-[85%] mr-auto font-bold whitespace-pre-line'
+                    : 'bg-neutral-800 p-3 rounded-2xl rounded-tr-none text-gray-200 border border-neutral-700 max-w-[85%] whitespace-pre-line';
+                messageElement.textContent = String(text || '');
+                box.appendChild(messageElement);
+                box.scrollTop = box.scrollHeight;
+            }
+
+            appendChatMessage(msg, true);
             input.value = '';
-            box.scrollTop = box.scrollHeight;
 
             const typing = document.createElement('div');
             typing.className = 'bg-neutral-800 p-3 rounded-2xl rounded-tr-none text-gray-400 border border-neutral-700 max-w-[85%]';
@@ -13679,35 +13693,43 @@ function toDateTimeLocal(value) {
             box.scrollTop = box.scrollHeight;
 
             let aiReply = '';
+
             try {
-                const catalog = appState.products.filter(p => p.visible).map(p => ({ name: p.title, category: p.category, price: p.price }));
-                const response = await fetch(appState.siteSettings.aiEndpoint || '/api/ai', {
+                const response = await fetch('/api/ai', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ message: msg, context: { site: appState.siteSettings, products: catalog } })
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: msg,
+                        history: aiChatHistory.slice(-8)
+                    })
                 });
-                if (!response.ok) throw new Error('AI endpoint unavailable');
-                const data = await response.json();
-                aiReply = data.reply || data.output || '';
-            } catch (err) {
-                const lower = msg.toLowerCase();
-                if (lower.includes('سعر') || lower.includes('بكام')) {
-                    const sample = appState.products[0];
-                    aiReply = sample ? `لدينا منتجات تبدأ من ${sample.price.toLocaleString()} ج.م. يمكنك تصفح الكتالوج لاختيار ما يناسبك.` : 'أهلاً بك، جميع الأسعار والمنتجات معروضة مباشرة في المتجر.';
-                } else if (lower.includes('عنوان') || lower.includes('موقع') || lower.includes('فين')) {
-                    aiReply = `عنوان المصنع الرئيسي: ${appState.siteSettings.factoryAddress}.`;
-                } else if (lower.includes('رقم') || lower.includes('تواصل') || lower.includes('اتصال')) {
-                    aiReply = `هواتف الإدارة: مصطفى (01055488001)، محمد (01092905368)، محمود (01098861128).`;
-                } else {
-                    aiReply = 'أهلاً بك في المتحدة للرتان والأثاث بأشمون المنوفية! كيف يمكنني مساعدتك اليوم في اختيار الأثاث الخارجي أو الشماسي؟';
+
+                const data = await response.json().catch(function () {
+                    return {};
+                });
+
+                if (!response.ok || !data.success || !data.reply) {
+                    throw new Error(data.error || 'تعذر الاتصال بالمساعد الذكي');
                 }
+
+                aiReply = String(data.reply);
+
+                aiChatHistory.push(
+                    { role: 'user', content: msg },
+                    { role: 'assistant', content: aiReply }
+                );
+                aiChatHistory = aiChatHistory.slice(-8);
+            } catch (error) {
+                console.error('AI CHAT ERROR:', error);
+                aiReply = error && error.message
+                    ? error.message
+                    : 'معلش، حصل عطل مؤقت. حاول مرة تانية أو تواصل مع فريق المتحدة عبر واتساب.';
             }
 
             typing.remove();
-            box.innerHTML += `<div class="bg-neutral-800 p-3 rounded-2xl rounded-tr-none text-gray-200 border border-neutral-700 max-w-[85%]">${aiReply}</div>`;
-            box.scrollTop = box.scrollHeight;
-
-            // Read AI response aloud
+            appendChatMessage(aiReply, false);
             speakText(aiReply);
         }
 
