@@ -46,17 +46,16 @@ export default async function handler(req, res) {
       } catch (dateError) {
         return res.status(400).json({ success: false, error: dateError.message || 'نطاق التاريخ غير صالح.' });
       }
-      const [er, or, vr, ar] = await Promise.all([
+      const [er, vr, ar] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/analytics_events?select=event_key,event_type,visitor_id,created_at,page_path&created_at=gte.${encodeURIComponent(startIso)}&created_at=lt.${encodeURIComponent(endIso)}&order=created_at.asc&limit=10000`, { headers, cache: 'no-store' }),
-        fetch(`${SUPABASE_URL}/rest/v1/orders?select=id,visitor_id,created_at,status&status=eq.Confirmed&created_at=gte.${encodeURIComponent(startIso)}&created_at=lt.${encodeURIComponent(endIso)}&order=created_at.asc&limit=10000`, { headers, cache: 'no-store' }),
         fetch(`${SUPABASE_URL}/rest/v1/site_visitors?select=visitor_id,first_seen,last_seen,visit_count,first_page,last_page,source&last_seen=gte.${encodeURIComponent(startIso)}&last_seen=lt.${encodeURIComponent(endIso)}&order=last_seen.desc&limit=10000`, { headers, cache: 'no-store' }),
         fetch(`${SUPABASE_URL}/rest/v1/active_visitors?select=visitor_id&last_seen=gte.${encodeURIComponent(new Date(now - activeWindow).toISOString())}&limit=10000`, { headers, cache: 'no-store' })
       ]);
-      if (!er.ok || !or.ok || !vr.ok || !ar.ok) {
-        console.error('VISITOR ANALYTICS READ ERROR', er.status, or.status, vr.status, ar.status);
+      if (!er.ok || !vr.ok || !ar.ok) {
+        console.error('VISITOR ANALYTICS READ ERROR', er.status, vr.status, ar.status);
         return res.status(500).json({ success: false, error: 'تعذر تحميل إحصائيات الزوار.' });
       }
-      const [eventRows, orders, visitorRows, activeRows] = await Promise.all([er.json(), or.json(), vr.json(), ar.json()]);
+      const [eventRows, visitorRows, activeRows] = await Promise.all([er.json(), vr.json(), ar.json()]);
       const events = Array.isArray(eventRows) ? eventRows : [];
       const purchaseEvents = events.filter(row => row.event_type === 'purchase');
       const buyers = new Set(purchaseEvents.map(row => String(row.visitor_id || '')).filter(Boolean));
@@ -101,7 +100,7 @@ export default async function handler(req, res) {
         },
         daily: Array.from(dailyMap.values()),
         visitors: (Array.isArray(visitorRows) ? visitorRows : []).slice(0, 100).map(row => ({ ...row, converted: buyers.has(String(row.visitor_id || '')) })),
-        limited: events.length >= 10000 || purchaseCount >= 10000 || (Array.isArray(visitorRows) && visitorRows.length >= 10000)
+        limited: events.length >= 10000 || (Array.isArray(visitorRows) && visitorRows.length >= 10000)
       });
     }
     if (req.method === 'POST') {
