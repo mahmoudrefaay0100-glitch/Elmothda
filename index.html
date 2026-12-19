@@ -260,7 +260,7 @@
     <style id="united-mobile-storefront">
       @media(max-width:480px) {
         html, body, #app-viewport, #view-store { width:100%; max-width:100%; overflow-x:hidden; }
-        #live-visitors-counter, #gift-board { display:none !important; }
+        #gift-board { display:none !important; }
 
         /* Remove the narrow centered container and black side gutters. */
         #best-sellers-section,
@@ -607,41 +607,50 @@
 
 <script>
 (function () {
-
-    const countElement =
-        document.getElementById('live-visitors-count');
-
+    const countElement = document.getElementById('live-visitors-count');
     if (!countElement) return;
 
-    // رقم تجميلي بين 20 و30
-    let count =
-        Math.floor(Math.random() * 11) + 20;
-
-    countElement.textContent =
-        count.toLocaleString('ar-EG');
-
-    // تغيير الرقم كل 8 ثواني
-    setInterval(function () {
-
-        const change =
-            Math.floor(Math.random() * 5) - 2;
-
-        count += change;
-
-        // الحفاظ على الرقم بين 20 و30
-        if (count < 20) {
-            count = 20;
+    // معرّف عشوائي ثابت لهذا المتصفح، دون جمع اسم أو رقم هاتف.
+    let visitorId = '';
+    try {
+        visitorId = localStorage.getItem('united_visitor_id') || '';
+        if (!visitorId) {
+            visitorId = (window.crypto && crypto.randomUUID)
+                ? crypto.randomUUID()
+                : 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+            localStorage.setItem('united_visitor_id', visitorId);
         }
+    } catch (error) {
+        visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    }
 
-        if (count > 30) {
-            count = 30;
+    countElement.textContent = '—';
+
+    async function updateActiveVisitors() {
+        try {
+            const response = await fetch('/api/visitors', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ visitorId: visitorId }),
+                cache: 'no-store'
+            });
+            if (!response.ok) throw new Error('visitor counter unavailable');
+            const result = await response.json();
+            if (result && result.success && Number.isFinite(Number(result.count))) {
+                countElement.textContent = Number(result.count).toLocaleString('ar-EG');
+            }
+        } catch (error) {
+            countElement.textContent = '—';
         }
+    }
 
-        countElement.textContent =
-            count.toLocaleString('ar-EG');
-
-    }, 8000);
-
+    updateActiveVisitors();
+    window.setInterval(function () {
+        if (!document.hidden) updateActiveVisitors();
+    }, 45000);
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) updateActiveVisitors();
+    });
 })();
 </script>
     
