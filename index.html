@@ -1823,6 +1823,19 @@
     <button type="button" onclick="loadAdminProjectLeads()" class="bg-neutral-800 border border-neutral-700 text-white px-4 py-2 rounded-xl text-xs font-bold"><i class="fas fa-rotate ml-1"></i> تحديث الطلبات</button>
   </div>
   <div id="project-leads-message" class="text-sm text-gray-300" role="status">اضغط تحديث الطلبات لعرض أحدث البيانات.</div>
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="project-leads-stats">
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">كل العملاء المحتملين</span><strong id="pl-stat-total">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">جديد</span><strong id="pl-stat-new">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">تم التواصل</span><strong id="pl-stat-contacted">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">عروض أسعار</span><strong id="pl-stat-quoted">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">تم الاتفاق</span><strong id="pl-stat-won">—</strong></div>
+  </div>
+  <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <input id="project-leads-search" type="search" oninput="renderAdminProjectLeads()" placeholder="ابحث بالاسم أو الهاتف أو النشاط أو المحافظة..." class="w-full bg-black border border-neutral-700 rounded-xl p-3 text-white text-sm">
+    <select id="project-leads-status-filter" onchange="renderAdminProjectLeads()" class="w-full bg-black border border-neutral-700 rounded-xl p-3 text-white text-sm">
+      <option value="all">كل حالات المتابعة</option><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="quoted">تم إرسال عرض سعر</option><option value="won">تم الاتفاق</option><option value="lost">لم يتم الاتفاق</option>
+    </select>
+  </div>
   <div id="project-leads-list" class="space-y-3"></div>
 </div>
 
@@ -4794,9 +4807,57 @@ function escapeProjectLeadHtml(value) {
     });
 }
 
+function renderAdminProjectLeads() {
+    const list = document.getElementById('project-leads-list');
+    if (!list) return;
+    const leads = Array.isArray(window.unitedProjectLeadsCache) ? window.unitedProjectLeadsCache : [];
+    const search = String(document.getElementById('project-leads-search')?.value || '').trim().toLowerCase();
+    const statusFilter = document.getElementById('project-leads-status-filter')?.value || 'all';
+    const statuses = [
+        ['new','جديد'],['contacted','تم التواصل'],['quoted','تم إرسال عرض سعر'],['won','تم الاتفاق'],['lost','لم يتم الاتفاق']
+    ];
+    const counts = { total: leads.length, new: 0, contacted: 0, quoted: 0, won: 0, lost: 0 };
+    leads.forEach(lead => { if (counts[lead.status] !== undefined) counts[lead.status]++; });
+    [['pl-stat-total',counts.total],['pl-stat-new',counts.new],['pl-stat-contacted',counts.contacted],['pl-stat-quoted',counts.quoted],['pl-stat-won',counts.won]].forEach(([id,value]) => {
+        const node = document.getElementById(id); if (node) node.textContent = Number(value).toLocaleString('ar-EG');
+    });
+    const filtered = leads.filter(lead => {
+        if (statusFilter !== 'all' && lead.status !== statusFilter) return false;
+        const haystack = [lead.customer_name,lead.phone,lead.project_type,lead.governorate,lead.city,lead.details,lead.admin_notes].join(' ').toLowerCase();
+        return !search || haystack.includes(search);
+    });
+    if (!leads.length) {
+        list.innerHTML = '<div class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 text-center text-gray-400">لا توجد طلبات مشروعات حتى الآن.</div>';
+        return;
+    }
+    if (!filtered.length) {
+        list.innerHTML = '<div class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 text-center text-gray-400">لا توجد نتائج مطابقة للبحث أو حالة المتابعة.</div>';
+        return;
+    }
+    list.innerHTML = filtered.map(function (lead) {
+        const id = Number(lead.id);
+        const statusOptions = statuses.map(function (item) {
+            return '<option value="' + item[0] + '"' + (lead.status === item[0] ? ' selected' : '') + '>' + item[1] + '</option>';
+        }).join('');
+        const phoneDigits = String(lead.phone || '').replace(/\\D/g, '');
+        const whatsappPhone = phoneDigits.startsWith('0') ? '2' + phoneDigits : phoneDigits;
+        return '<article class="bg-neutral-900 border border-neutral-800 rounded-xl p-4 space-y-3">' +
+            '<div class="flex flex-wrap justify-between gap-2"><strong class="text-white">' + escapeProjectLeadHtml(lead.customer_name) + '</strong><span class="text-xs text-gray-400">' + escapeProjectLeadHtml(new Date(lead.created_at).toLocaleString('ar-EG')) + '</span></div>' +
+            '<div class="grid sm:grid-cols-2 gap-2 text-sm text-gray-300">' +
+            '<div>النشاط: ' + escapeProjectLeadHtml(lead.project_type) + '</div><div>المحافظة: ' + escapeProjectLeadHtml(lead.governorate) + '</div>' +
+            '<div>المدينة: ' + escapeProjectLeadHtml(lead.city) + '</div><div>الكمية: ' + escapeProjectLeadHtml(lead.estimated_quantity || 'غير محددة') + '</div>' +
+            '<div>الهاتف: ' + escapeProjectLeadHtml(lead.phone || 'غير مسجل') + '</div></div>' +
+            (lead.details ? '<p class="text-sm text-gray-300 whitespace-pre-wrap">' + escapeProjectLeadHtml(lead.details) + '</p>' : '') +
+            '<div class="grid sm:grid-cols-2 gap-3"><label class="text-xs text-gray-400">حالة المتابعة<select id="project-lead-status-' + id + '" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + statusOptions + '</select></label>' +
+            '<label class="text-xs text-gray-400">ملاحظات الإدارة<textarea id="project-lead-notes-' + id + '" rows="2" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + escapeProjectLeadHtml(lead.admin_notes || '') + '</textarea></label></div>' +
+            '<div class="flex flex-wrap gap-2"><button type="button" onclick="saveAdminProjectLead(' + id + ')" class="wine-gradient text-white font-bold px-4 py-2 rounded-lg text-sm">حفظ المتابعة</button>' +
+            (whatsappPhone ? '<a class="bg-neutral-800 text-white px-4 py-2 rounded-lg text-sm" href="https://wa.me/' + encodeURIComponent(whatsappPhone) + '" target="_blank" rel="noopener">واتساب العميل</a>' : '') +
+            '</div></article>';
+    }).join('');
+}
+
 async function loadAdminProjectLeads() {
     const message = document.getElementById('project-leads-message');
-    const list = document.getElementById('project-leads-list');
     const token = sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN');
     if (!token) {
         if (message) message.textContent = 'انتهت جلسة الدخول. سجل دخول الإدارة مرة أخرى.';
@@ -4810,36 +4871,12 @@ async function loadAdminProjectLeads() {
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || 'تعذر تحميل الطلبات');
-        const leads = Array.isArray(data.leads) ? data.leads : [];
-        if (message) message.textContent = 'إجمالي الطلبات: ' + leads.length;
-        if (!list) return;
-        if (!leads.length) {
-            list.innerHTML = '<div class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 text-center text-gray-400">لا توجد طلبات مشروعات حتى الآن.</div>';
-            return;
-        }
-        const statuses = [
-            ['new','جديد'],['contacted','تم التواصل'],['quoted','تم إرسال عرض سعر'],['won','تم الاتفاق'],['lost','لم يتم الاتفاق']
-        ];
-        list.innerHTML = leads.map(function (lead) {
-            const id = Number(lead.id);
-            const statusOptions = statuses.map(function (item) {
-                return '<option value="' + item[0] + '"' + (lead.status === item[0] ? ' selected' : '') + '>' + item[1] + '</option>';
-            }).join('');
-            return '<article class="bg-neutral-900 border border-neutral-800 rounded-xl p-4 space-y-3">' +
-                '<div class="flex flex-wrap justify-between gap-2"><strong class="text-white">' + escapeProjectLeadHtml(lead.customer_name) + '</strong><span class="text-xs text-gray-400">' + escapeProjectLeadHtml(new Date(lead.created_at).toLocaleString('ar-EG')) + '</span></div>' +
-                '<div class="grid sm:grid-cols-2 gap-2 text-sm text-gray-300">' +
-                '<div>النشاط: ' + escapeProjectLeadHtml(lead.project_type) + '</div><div>المحافظة: ' + escapeProjectLeadHtml(lead.governorate) + '</div>' +
-                '<div>المدينة: ' + escapeProjectLeadHtml(lead.city) + '</div><div>الكمية: ' + escapeProjectLeadHtml(lead.estimated_quantity || 'غير محددة') + '</div>' +
-                '<div>الهاتف: ' + escapeProjectLeadHtml(lead.phone || 'غير مسجل') + '</div></div>' +
-                (lead.details ? '<p class="text-sm text-gray-300 whitespace-pre-wrap">' + escapeProjectLeadHtml(lead.details) + '</p>' : '') +
-                '<div class="grid sm:grid-cols-2 gap-3"><label class="text-xs text-gray-400">حالة المتابعة<select id="project-lead-status-' + id + '" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + statusOptions + '</select></label>' +
-                '<label class="text-xs text-gray-400">ملاحظات الإدارة<textarea id="project-lead-notes-' + id + '" rows="2" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + escapeProjectLeadHtml(lead.admin_notes || '') + '</textarea></label></div>' +
-                '<div class="flex flex-wrap gap-2"><button type="button" onclick="saveAdminProjectLead(' + id + ')" class="wine-gradient text-white font-bold px-4 py-2 rounded-lg text-sm">حفظ المتابعة</button>' +
-                (lead.phone ? '<a class="bg-neutral-800 text-white px-4 py-2 rounded-lg text-sm" href="https://wa.me/2' + encodeURIComponent(lead.phone.replace(/\D/g,'')) + '" target="_blank" rel="noopener">واتساب العميل</a>' : '') +
-                '</div></article>';
-        }).join('');
+        window.unitedProjectLeadsCache = Array.isArray(data.leads) ? data.leads : [];
+        if (message) message.textContent = 'إجمالي العملاء المحتملين: ' + window.unitedProjectLeadsCache.length.toLocaleString('ar-EG') + ' — يمكنك البحث والتصفية حسب مرحلة المتابعة.';
+        renderAdminProjectLeads();
     } catch (error) {
-        if (message) message.textContent = 'فشل تحميل الطلبات: ' + error.message;
+        if (message) message.textContent = 'فشل تحميل طلبات المشروعات: ' + error.message;
+        const list = document.getElementById('project-leads-list');
         if (list) list.innerHTML = '';
     }
 }
