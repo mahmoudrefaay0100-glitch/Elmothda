@@ -184,6 +184,10 @@
               <input id="customer-name" name="name" autocomplete="name" placeholder="اسمك أو اسم الشركة" required>
             </div>
             <div>
+              <label for="customer-phone">رقم الموبايل للتواصل</label>
+              <input id="customer-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required>
+            </div>
+            <div>
               <label for="project-type">نوع النشاط</label>
               <select id="project-type" name="type" required>
                 <option value="">اختر نوع المشروع</option>
@@ -242,7 +246,8 @@
               <textarea id="details" name="details" placeholder="اكتب المنتجات أو المقاسات أو الألوان المطلوبة..."></textarea>
             </div>
           </div>
-          <p class="hint">بالضغط على الزر سيتم فتح واتساب برسالة جاهزة لمراجعتها وإرسالها بنفسك. لا يتم حفظ البيانات في الموقع.</p>
+          <input type="text" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;right:-10000px;width:1px;height:1px" aria-label="اترك هذا الحقل فارغًا">
+          <p class="hint" id="quote-form-status">بياناتك هتتسجل لمتابعة طلب عرض السعر، وواتساب هيفتح برسالة جاهزة تراجعها وتبعتها بنفسك.</p>
           <button class="submit" type="submit"><i class="fa-brands fa-whatsapp"></i> إرسال طلب عرض السعر عبر واتساب</button>
         </form>
       </div>
@@ -331,6 +336,7 @@
         var lines=[
           'طلب عرض سعر جديد - المتحدة للرتان والأثاث',
           'الاسم: '+(data.get('name')||''),
+          'رقم الموبايل: '+(data.get('phone')||''),
           'نوع النشاط: '+(data.get('type')||''),
           'المحافظة: '+(data.get('governorate')||'لم تحدد'),
           'المدينة / المركز: '+(data.get('city_other')||data.get('city')||'لم يحدد'),
@@ -338,7 +344,17 @@
           'تفاصيل إضافية: '+(data.get('details')||'لا يوجد')
         ];
         if(typeof window.fbq==='function') window.fbq('track','Contact',{content_name:'Project quote request'});
-        window.open('https://wa.me/201042056121?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener');
+        var status=document.getElementById('quote-form-status');
+        var submitButton=form.querySelector('button[type="submit"]');
+        var payload={name:data.get('name'),phone:data.get('phone'),project_type:data.get('type'),governorate:data.get('governorate'),city:data.get('city_other')||data.get('city'),quantity:data.get('quantity'),details:data.get('details'),company_website:data.get('company_website')};
+        var whatsappUrl='https://wa.me/201042056121?text='+encodeURIComponent(lines.join('\n'));
+        window.open(whatsappUrl,'_blank','noopener');
+        if(submitButton) submitButton.disabled=true;
+        fetch('/api/store?resource=leads',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),keepalive:true})
+          .then(function(response){return response.json().then(function(result){if(!response.ok||!result.success)throw new Error(result.error||'تعذر حفظ البيانات');return result;});})
+          .then(function(){if(status)status.textContent='تم تسجيل بياناتك. راجع رسالة واتساب واضغط إرسال لاستكمال الطلب.';})
+          .catch(function(error){console.warn('LEAD SAVE ERROR:',error);if(status)status.textContent='واتساب مفتوح لإرسال طلبك. تعذر تسجيل البيانات تلقائيًا، لكن تقدر تكمل التواصل من واتساب.';})
+          .finally(function(){if(submitButton)submitButton.disabled=false;});
       });
       document.querySelectorAll('[data-contact]').forEach(function(link){
         link.addEventListener('click',function(){if(typeof window.fbq==='function')window.fbq('track','Contact',{content_name:'WhatsApp contact'});});
