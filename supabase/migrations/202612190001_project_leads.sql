@@ -1,5 +1,5 @@
 -- Additive migration: dedicated project quote leads.
--- This file is prepared only; it has NOT been applied to the production database.
+-- Applied to the production Supabase database on 2026-12-19.
 -- Public/anonymous clients receive no table privileges. Server-side service_role
 -- access is required, and the API must authenticate admin requests separately.
 
