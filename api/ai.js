@@ -52,8 +52,9 @@ module.exports = async function handler(req, res) {
         // مهلة إجمالية قصيرة حتى لا تتجاوز دالة Vercel حد التنفيذ الحالي.
         const signal = AbortSignal.timeout(9000);
 
-        async function readTable(table, query) {
-            const response = await fetch(
+        async function readTable(table, query, optional) {
+            try {
+                const response = await fetch(
                 supabaseUrl + '/rest/v1/' + table + '?' + query,
                 {
                     method: 'GET',
@@ -67,28 +68,35 @@ module.exports = async function handler(req, res) {
                 }
             );
 
-            if (!response.ok) {
-                throw new Error('STORE_DATA_UNAVAILABLE_' + table);
+                if (!response.ok) {
+                    throw new Error('STORE_DATA_UNAVAILABLE_' + table);
+                }
+
+                const data = await response.json();
+
+                if (!Array.isArray(data)) {
+                    throw new Error('INVALID_STORE_DATA_' + table);
+                }
+
+                return data;
+            } catch (error) {
+                if (optional) {
+                    console.warn('AI OPTIONAL STORE DATA UNAVAILABLE:', table);
+                    return [];
+                }
+                throw error;
             }
-
-            const data = await response.json();
-
-            if (!Array.isArray(data)) {
-                throw new Error('INVALID_STORE_DATA_' + table);
-            }
-
-            return data;
         }
 
         // البيانات تُقرأ من قاعدة البيانات مباشرة، ولا نعتمد على أسعار يرسلها المتصفح.
         const results = await Promise.all([
             readTable('products', 'select=*&limit=100'),
             readTable('categories', 'select=*&limit=100'),
-            readTable('offers', 'select=*&order=sort_order.asc,created_at.desc&limit=50'),
-            readTable('shipping_options', 'select=*&limit=50'),
+            readTable('offers', 'select=*&order=sort_order.asc,created_at.desc&limit=50', true),
+            readTable('shipping_options', 'select=*&limit=50', true),
             readTable('site_settings', 'select=*&limit=1'),
-            readTable('upholstery_types', 'select=*&limit=50'),
-            readTable('store_colors', 'select=*&limit=100')
+            readTable('upholstery_types', 'select=*&limit=50', true),
+            readTable('store_colors', 'select=*&limit=100', true)
         ]);
 
         const now = Date.now();
