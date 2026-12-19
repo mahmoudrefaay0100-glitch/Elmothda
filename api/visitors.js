@@ -62,6 +62,7 @@ export default async function handler(req, res) {
       const visitorIds = new Set(events.filter(row => row.event_type === 'page_view').map(row => String(row.visitor_id || '')).filter(Boolean));
       const cartEvents = events.filter(row => row.event_type === 'add_to_cart');
       const cartVisitors = new Set(cartEvents.map(row => String(row.visitor_id || '')).filter(Boolean));
+      const cartBuyers = new Set(Array.from(buyers).filter(visitorId => cartVisitors.has(visitorId)));
       const dailyMap = new Map();
       const dailyVisitorSets = new Map();
       const cursor = new Date(startIso);
@@ -95,7 +96,7 @@ export default async function handler(req, res) {
           purchases: purchaseCount,
           visitorsWithoutOrder: Math.max(0, totalVisitors - buyers.size),
           visitorToCartRate: totalVisitors ? Number((cartVisitors.size / totalVisitors * 100).toFixed(1)) : 0,
-          cartToPurchaseRate: cartVisitors.size ? Number((buyers.size / cartVisitors.size * 100).toFixed(1)) : 0,
+          cartToPurchaseRate: cartVisitors.size ? Number((cartBuyers.size / cartVisitors.size * 100).toFixed(1)) : 0,
           conversionRate: totalVisitors ? Number((buyers.size / totalVisitors * 100).toFixed(1)) : 0
         },
         daily: Array.from(dailyMap.values()),
