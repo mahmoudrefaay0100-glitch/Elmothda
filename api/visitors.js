@@ -17,7 +17,7 @@ export default async function handler(req, res) {
       if (String(user?.email || '').trim().toLowerCase() !== adminEmail) return res.status(403).json({ success: false, error: 'ليس لديك صلاحية عرض التحليلات.' });
 
       function egyptBoundary(dateText) {
-        const match = /^(\d{4})-(\d{2})-(\\d{2})$/.exec(String(dateText || ''));
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateText || ''));
         if (!match) throw new Error('صيغة التاريخ غير صحيحة.');
         const target = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
         let guess = target;
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
       const [er, or, vr, ar] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/analytics_events?select=event_key,event_type,visitor_id,created_at,page_path&created_at=gte.${encodeURIComponent(startIso)}&created_at=lt.${encodeURIComponent(endIso)}&order=created_at.asc&limit=10000`, { headers, cache: 'no-store' }),
         fetch(`${SUPABASE_URL}/rest/v1/orders?select=id,visitor_id,created_at,status&status=eq.Confirmed&created_at=gte.${encodeURIComponent(startIso)}&created_at=lt.${encodeURIComponent(endIso)}&order=created_at.asc&limit=10000`, { headers, cache: 'no-store' }),
-        fetch(`${SUPABASE_URL}/rest/v1/site_visitors?select=visitor_id,first_seen,last_seen,visit_count,first_page,last_page,source&first_seen=gte.${encodeURIComponent(startIso)}&first_seen=lt.${encodeURIComponent(endIso)}&order=last_seen.desc&limit=10000`, { headers, cache: 'no-store' }),
+        fetch(`${SUPABASE_URL}/rest/v1/site_visitors?select=visitor_id,first_seen,last_seen,visit_count,first_page,last_page,source&last_seen=gte.${encodeURIComponent(startIso)}&last_seen=lt.${encodeURIComponent(endIso)}&order=last_seen.desc&limit=10000`, { headers, cache: 'no-store' }),
         fetch(`${SUPABASE_URL}/rest/v1/active_visitors?select=visitor_id&last_seen=gte.${encodeURIComponent(new Date(now - activeWindow).toISOString())}&limit=10000`, { headers, cache: 'no-store' })
       ]);
       if (!er.ok || !or.ok || !vr.ok || !ar.ok) {
@@ -64,18 +64,21 @@ export default async function handler(req, res) {
       const cartEvents = events.filter(row => row.event_type === 'add_to_cart');
       const cartVisitors = new Set(cartEvents.map(row => String(row.visitor_id || '')).filter(Boolean));
       const dailyMap = new Map();
+      const dailyVisitorSets = new Map();
       const cursor = new Date(startIso);
       while (cursor < new Date(endIso)) {
         const day = cairoDay(cursor.toISOString());
         dailyMap.set(day, { date: day, visitors: 0, addToCart: 0, purchases: 0 });
+        dailyVisitorSets.set(day, new Set());
         cursor.setUTCDate(cursor.getUTCDate() + 1);
       }
       for (const event of events) {
         const day = dailyMap.get(cairoDay(event.created_at));
         if (!day) continue;
-        if (event.event_type === 'page_view') day.visitors += 1;
+        if (event.event_type === 'page_view' && event.visitor_id) dailyVisitorSets.get(cairoDay(event.created_at))?.add(String(event.visitor_id));
         if (event.event_type === 'add_to_cart') day.addToCart += 1;
       }
+      for (const [day, visitorSet] of dailyVisitorSets) dailyMap.get(day).visitors = visitorSet.size;
       for (const purchase of purchaseEvents) {
         const day = dailyMap.get(cairoDay(purchase.created_at));
         if (day) day.purchases += 1;
