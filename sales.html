@@ -376,37 +376,54 @@
       });
     })();
   </script>
-  <script id="united-sales-visitor-tracker">
-    (function () {
-      let visitorId = '';
-      try {
-        visitorId = localStorage.getItem('united_visitor_id') || '';
-        if (!visitorId) {
-          visitorId = (window.crypto && crypto.randomUUID)
-            ? crypto.randomUUID()
-            : 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-          localStorage.setItem('united_visitor_id', visitorId);
-        }
-      } catch (error) {
-        visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  <script id="united-visitor-tracker">
+(function () {
+  let visitorId = '';
+  try {
+    visitorId = localStorage.getItem('united_visitor_id') || '';
+    if (!visitorId) {
+      visitorId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      localStorage.setItem('united_visitor_id', visitorId);
+    }
+  } catch (_) { visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2); }
+  window.unitedVisitorId = visitorId;
+  let sessionId = '';
+  try {
+    sessionId = sessionStorage.getItem('united_visit_session') || '';
+    if (!sessionId) {
+      sessionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 's-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      sessionStorage.setItem('united_visit_session', sessionId);
+    }
+  } catch (_) { sessionId = 's-' + Date.now().toString(36); }
+  const eventKey = 'page:' + sessionId + ':' + location.pathname;
+  let firstPageView = false;
+  try { firstPageView = sessionStorage.getItem(eventKey) !== '1'; } catch (_) { firstPageView = true; }
+  function pingVisitor() {
+    if (document.hidden) return;
+    fetch('/api/visitors', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visitorId, pageView: firstPageView, eventType: 'page_view', eventKey, pageUrl: location.pathname, referrer: document.referrer }),
+      keepalive: true, cache: 'no-store'
+    }).then(function (response) {
+      if (response.ok && firstPageView) {
+        firstPageView = false;
+        try { sessionStorage.setItem(eventKey, '1'); } catch (_) {}
       }
-      window.unitedVisitorId = visitorId;
-      let firstPageView = true;
-      function pingVisitor() {
-        if (document.hidden) return;
-        fetch('/api/visitors', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ visitorId: visitorId, pageView: firstPageView, pageUrl: window.location.pathname, referrer: document.referrer }),
-          keepalive: true,
-          cache: 'no-store'
-        }).then(function () { firstPageView = false; }).catch(function () {});
-      }
-      pingVisitor();
-      window.setInterval(pingVisitor, 45000);
-      document.addEventListener('visibilitychange', pingVisitor);
-    })();
-  </script>
+    }).catch(function () {});
+  }
+  window.trackUnitedAnalyticsEvent = function (eventType) {
+    const key = String(eventType || 'event') + ':' + Date.now() + ':' + Math.random().toString(36).slice(2, 10);
+    return fetch('/api/visitors', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visitorId, eventType, eventKey: key, pageUrl: location.pathname }),
+      keepalive: true, cache: 'no-store'
+    }).catch(function () {});
+  };
+  pingVisitor();
+  window.setInterval(pingVisitor, 45000);
+  document.addEventListener('visibilitychange', pingVisitor);
+})();
+</script>
   <a class="mobile-contact" href="https://wa.me/201042056121" target="_blank" rel="noopener" data-contact="mobile-sticky"><i class="fa-brands fa-whatsapp"></i> اسألنا على واتساب</a>
 </body>
 </html>
