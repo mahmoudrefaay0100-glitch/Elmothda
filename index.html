@@ -624,17 +624,20 @@
         visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
     }
 
+    window.unitedVisitorId = visitorId;
     countElement.textContent = '—';
+    let firstPageView = true;
 
     async function updateActiveVisitors() {
         try {
             const response = await fetch('/api/visitors', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ visitorId: visitorId }),
+                body: JSON.stringify({ visitorId: visitorId, pageView: firstPageView, pageUrl: window.location.pathname, referrer: document.referrer }),
                 cache: 'no-store'
             });
             if (!response.ok) throw new Error('visitor counter unavailable');
+            firstPageView = false;
             const result = await response.json();
             if (result && result.success && Number.isFinite(Number(result.count))) {
                 countElement.textContent = Number(result.count).toLocaleString('ar-EG');
@@ -1422,6 +1425,9 @@
                         <i class="fas fa-sliders-h ml-1.5"></i> نصوص وهوية الموقع
                     </button>
                    
+<button onclick="switchAdminTab('visitor-analytics')" id="tab-btn-visitor-analytics" class="px-4 py-2.5 rounded-xl bg-neutral-900 text-gray-300 hover:text-white">
+    <i class="fas fa-chart-line ml-1.5"></i> الزوار والمشترين
+</button>
 <button onclick="switchAdminTab('project-leads')" id="tab-btn-project-leads" class="px-4 py-2.5 rounded-xl bg-neutral-900 text-gray-300 hover:text-white">
     <i class="fas fa-clipboard-list ml-1.5"></i> طلبات المشروعات
 </button>
@@ -1802,6 +1808,28 @@
   </div>
   <div id="project-leads-message" class="text-sm text-gray-300" role="status">اضغط تحديث الطلبات لعرض أحدث البيانات.</div>
   <div id="project-leads-list" class="space-y-3"></div>
+</div>
+
+<!-- VISITOR & BUYER ANALYTICS TAB -->
+<div id="admin-tab-visitor-analytics" class="hidden space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div><h3 class="text-xl font-bold text-white"><i class="fas fa-chart-line text-brand-amber ml-2"></i> الزوار والمشترين</h3><p class="text-xs text-gray-400 mt-1">متابعة الزيارات والطلبات المرتبطة بالزوار من تاريخ تشغيل التتبع الجديد.</p></div>
+    <button type="button" onclick="loadAdminVisitorAnalytics()" class="bg-neutral-800 border border-neutral-700 text-white px-4 py-2 rounded-xl text-xs font-bold"><i class="fas fa-rotate ml-1"></i> تحديث الإحصائيات</button>
+  </div>
+  <div id="visitor-analytics-message" class="text-sm text-gray-300" role="status">جارٍ تجهيز الإحصائيات...</div>
+  <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">متواجدون الآن</span><strong id="va-active">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">زوار مميزون</span><strong id="va-visitors">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">مشاهدات الصفحات</span><strong id="va-pageviews">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">زوار أنشأوا طلبًا</span><strong id="va-buyers">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">زوار لم ينشئوا طلبًا</span><strong id="va-nonbuyers">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">معدل التحويل إلى طلب</span><strong id="va-conversion">—</strong></div>
+  </div>
+  <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 space-y-3">
+    <div class="flex items-center justify-between gap-2"><h4 class="font-bold text-white">أحدث الزوار</h4><span class="text-xs text-gray-500">آخر 100 زائر</span></div>
+    <div id="visitor-analytics-list" class="space-y-2"><p class="text-sm text-gray-500">لا توجد بيانات بعد.</p></div>
+    <p class="text-[11px] text-gray-500 leading-6">يتم احتساب المشتري عند إنشاء طلب جديد من نفس المتصفح. الطلبات القديمة أو الطلبات التي أُنشئت قبل تشغيل الربط لن يمكن نسبتها إلى زائر سابق.</p>
+  </div>
 </div>
 
 <!-- SECURITY TAB -->
@@ -4639,6 +4667,37 @@ async function saveSiteSettings(event) {
     }
 }
 
+async function loadAdminVisitorAnalytics() {
+    const message = document.getElementById('visitor-analytics-message');
+    const list = document.getElementById('visitor-analytics-list');
+    const token = sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN');
+    if (!token) { if (message) message.textContent = 'انتهت جلسة الدخول. سجل دخول الإدارة مرة أخرى.'; return; }
+    if (message) message.textContent = 'جارٍ تحميل بيانات الزوار والمشترين...';
+    try {
+        const response = await fetch('/api/visitors?analytics=1', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'تعذر تحميل التحليلات');
+        const stats = data.stats || {}, fmt = value => Number(value || 0).toLocaleString('ar-EG');
+        const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+        set('va-active', fmt(stats.activeVisitors)); set('va-visitors', fmt(stats.totalVisitors));
+        set('va-pageviews', fmt(stats.pageViews)); set('va-buyers', fmt(stats.buyers));
+        set('va-nonbuyers', fmt(stats.visitorsWithoutOrder)); set('va-conversion', fmt(stats.conversionRate) + '%');
+        if (message) message.textContent = 'الطلبات المرتبطة بزوار: ' + fmt(stats.orders) + (data.limited ? ' — البيانات وصلت للحد الحالي.' : '');
+        if (list) {
+            const visitors = Array.isArray(data.visitors) ? data.visitors : [];
+            if (!visitors.length) list.innerHTML = '<p class="text-sm text-gray-500 text-center py-5">لم تُسجل زيارات جديدة بعد تشغيل التتبع.</p>';
+            else list.innerHTML = visitors.map(visitor => {
+                const esc = escapeProjectLeadHtml, date = visitor.last_seen ? new Date(visitor.last_seen).toLocaleString('ar-EG') : '—';
+                const status = visitor.converted ? '<span class="text-emerald-400 font-bold">أنشأ طلبًا</span>' : '<span class="text-amber-300">لم ينشئ طلبًا</span>';
+                return '<div class="flex flex-wrap items-center justify-between gap-3 bg-black border border-neutral-800 rounded-xl p-3 text-xs"><div class="min-w-0"><div class="text-white font-bold">' + esc(visitor.last_page || visitor.first_page || '/') + '</div><div class="text-gray-500 mt-1">آخر زيارة: ' + esc(date) + ' · مشاهدات: ' + fmt(visitor.visit_count) + '</div></div><div class="text-left">' + status + '<div class="text-gray-500 mt-1">' + esc(visitor.source || 'دخول مباشر') + '</div></div></div>';
+            }).join('');
+        }
+    } catch (error) {
+        if (message) message.textContent = error.message || 'حدث خطأ أثناء تحميل الإحصائيات.';
+        if (list) list.innerHTML = '<p class="text-sm text-red-300">تعذر تحميل قائمة الزوار.</p>';
+    }
+}
+
 function escapeProjectLeadHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, function (char) {
         return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char];
@@ -6882,6 +6941,7 @@ async function submitDepositOrder() {
                 : 30;
 
         const newOrder = {
+            visitorId: window.unitedVisitorId || '',
             id: 'ORD-' + Date.now() + '-' +
                 Math.random().toString(36).slice(2, 7),
 
@@ -7610,6 +7670,7 @@ const remainingAmount =
     );
 
 const newOrder = {
+        visitorId: window.unitedVisitorId || '',
 
         id:
             "ORD-" +
@@ -8493,7 +8554,8 @@ function switchAdminTab(tabName) {
         'security',
         'accounting',
         'whatsapp-notifications',
-        'project-leads'
+        'project-leads',
+        'visitor-analytics'
     ];
 
     // إخفاء جميع التبويبات وإلغاء تمييز أزرارها
@@ -8576,6 +8638,10 @@ function switchAdminTab(tabName) {
 
     if (tabName === 'project-leads' && typeof loadAdminProjectLeads === 'function') {
         loadAdminProjectLeads();
+    }
+
+    if (tabName === 'visitor-analytics' && typeof loadAdminVisitorAnalytics === 'function') {
+        loadAdminVisitorAnalytics();
     }
 
     // تحميل إعدادات إشعارات واتساب عند فتح تبويبها
