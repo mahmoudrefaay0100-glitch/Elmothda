@@ -4741,7 +4741,7 @@ async function loadAdminVisitorAnalytics() {
     const token = sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN');
     if (!token) { if (message) message.textContent = 'انتهت جلسة الدخول. سجل دخول الإدارة مرة أخرى.'; return; }
     const from = document.getElementById('va-from'), to = document.getElementById('va-to');
-    if (!from.value || !to.value) applyVisitorAnalyticsPreset('7');
+    if (!from.value || !to.value) { applyVisitorAnalyticsPreset('7'); return; }
     if (from.value > to.value) { if (message) message.textContent = 'تاريخ البداية يجب أن يكون قبل تاريخ النهاية.'; return; }
     if (message) message.textContent = 'جارٍ تحميل بيانات الفترة المحددة...';
     try {
