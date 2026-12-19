@@ -2857,6 +2857,23 @@ if (
                 oldOrder.status !== 'Confirmed'
             ) {
                 await sendMetaPurchase(updatedOrder);
+                try {
+                    await getSupabaseJson(
+                        `${SUPABASE_URL}/rest/v1/analytics_events?on_conflict=event_key`,
+                        {
+                            method: 'POST',
+                            headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+                            body: JSON.stringify({
+                                event_key: 'purchase:' + String(updatedOrder.id),
+                                event_type: 'purchase',
+                                visitor_id: String(oldOrderResult.data[0].visitor_id || '').trim() || null,
+                                order_id: String(updatedOrder.id)
+                            })
+                        }
+                    );
+                } catch (analyticsError) {
+                    console.error('PURCHASE ANALYTICS EVENT ERROR:', analyticsError?.message || analyticsError);
+                }
             }
 
             if (
