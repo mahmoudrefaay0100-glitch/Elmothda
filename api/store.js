@@ -2,8 +2,9 @@
 module.exports = async function handler(req, res) {
     const startedAt = Date.now();
     const isGet = req.method === 'GET';
-    const isReviewsRequest =
-        String(req.query?.resource || '') === 'reviews';
+    const resource = String(req.query?.resource || '');
+    const isReviewsRequest = resource === 'reviews';
+    const isLeadsRequest = resource === 'leads';
 
     // =====================================================
     // HEADERS
@@ -19,7 +20,9 @@ module.exports = async function handler(req, res) {
 
     const allowedMethods = isReviewsRequest
         ? ['GET', 'POST', 'PATCH', 'DELETE']
-        : ['GET', 'PUT'];
+        : isLeadsRequest
+            ? ['GET', 'POST', 'PATCH']
+            : ['GET', 'PUT'];
 
     res.setHeader('Allow', allowedMethods.join(', '));
 
@@ -540,6 +543,51 @@ module.exports = async function handler(req, res) {
                 valid: true,
                 user
             };
+        }
+
+
+        // =====================================================
+        // SALES LEADS: PUBLIC INTAKE + ADMIN CRM
+        // =====================================================
+        if (isLeadsRequest) {
+            if (req.method === 'POST') {
+                const body = getRequestBody();
+                if (!body) return sendError(400, 'بيانات الطلب غير صحيحة');
+                if (String(body.company_website || '').trim()) {
+                    return res.status(201).json({ success: true });
+                }
+                const name = String(body.name || '').trim().slice(0, 100);
+                const phone = String(body.phone || '').trim().slice(0, 30);
+                const phoneDigits = phone.replace(/[^0-9]/g, '');
+                const projectType = String(body.project_type || '').trim().slice(0, 80);
+                const governorate = String(body.governorate || '').trim().slice(0, 80);
+                const city = String(body.city || '').trim().slice(0, 100);
+                const quantity = String(body.quantity || '').trim().slice(0, 100);
+                const details = String(body.details || '').trim().slice(0, 2000);
+                if (name.length < 2) return sendError(400, 'اكتب الاسم بشكل صحيح');
+                if (phoneDigits.length < 7 || phoneDigits.length > 15) return sendError(400, 'اكتب رقم هاتف صحيح');
+                if (!projectType || !governorate || !city) return sendError(400, 'أكمل نوع النشاط والمحافظة والمدينة');
+                const saved = await supabaseRequest('sales_leads', 'POST', '',
+                    { name, phone, project_type: projectType, governorate, city, quantity, details, status: 'new', source: 'sales_page' });
+                const lead = Array.isArray(saved) ? saved[0] : saved;
+                return res.status(201).json({ success: true, lead_id: lead?.id || null });
+            }
+            const auth = await verifyAdmin();
+            if (!auth.valid) return sendError(auth.status, auth.error);
+            if (req.method === 'GET') {
+                const leads = await supabaseRequest('sales_leads', 'GET', 'select=*&order=created_at.desc&limit=300');
+                return res.status(200).json({ success: true, leads: Array.isArray(leads) ? leads : [] });
+            }
+            if (req.method === 'PATCH') {
+                const body = getRequestBody();
+                const id = Number(body?.id);
+                const status = String(body?.status || '');
+                const allowedStatuses = ['new', 'contacted', 'interested', 'quote_sent', 'won', 'lost'];
+                if (!Number.isSafeInteger(id) || id < 1) return sendError(400, 'رقم العميل غير صحيح');
+                if (!allowedStatuses.includes(status)) return sendError(400, 'حالة العميل غير صحيحة');
+                const updated = await supabaseRequest('sales_leads', 'PATCH', `id=eq.${id}`, { status, updated_at: new Date().toISOString() });
+                return res.status(200).json({ success: true, lead: Array.isArray(updated) ? updated[0] : updated });
+            }
         }
 
         // =====================================================
