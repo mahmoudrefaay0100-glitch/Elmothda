@@ -10,6 +10,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/ai",
+      "destination": "/api/store?resource=ai"
+    },
+    {
       "source": "/api/shipping-options",
       "destination": "/api/options?resource=shipping-options"
     },
