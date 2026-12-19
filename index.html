@@ -790,9 +790,7 @@
                             <h3 class="text-2xl sm:text-3xl font-black text-white flex items-center">
                                 <i class="fas fa-boxes text-brand-amber ml-2"></i> منتجات المعرض والمصنع
                             </h3>
-                            <a href="/sales.html" class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#D4AF37] bg-gradient-to-l from-[#5B101B] to-[#8B1E2B] px-5 py-2.5 text-white font-black text-sm sm:text-base shadow-lg shadow-black/30 transition hover:scale-[1.03] hover:brightness-110 focus:outline-none focus:ring-4 focus:ring-amber-300/40" aria-label="ابدأ طلبك مع المتحدة - الانتقال إلى صفحة المبيعات">
-                                <i class="fas fa-sparkles text-amber-200"></i> ابدأ طلبك مع المتحدة <i class="fas fa-arrow-left text-amber-200"></i>
-                            </a>
+
                         </div>
                         <p class="text-xs sm:text-sm text-gray-400 mt-1" id="active-category-filter-label">عرض جميع المنتجات</p>
                     </div>
@@ -1825,6 +1823,19 @@
     <button type="button" onclick="loadAdminProjectLeads()" class="bg-neutral-800 border border-neutral-700 text-white px-4 py-2 rounded-xl text-xs font-bold"><i class="fas fa-rotate ml-1"></i> تحديث الطلبات</button>
   </div>
   <div id="project-leads-message" class="text-sm text-gray-300" role="status">اضغط تحديث الطلبات لعرض أحدث البيانات.</div>
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="project-leads-stats">
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">كل العملاء المحتملين</span><strong id="pl-stat-total">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">جديد</span><strong id="pl-stat-new">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">تم التواصل</span><strong id="pl-stat-contacted">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">عروض أسعار</span><strong id="pl-stat-quoted">—</strong></div>
+    <div class="admin-order-stat"><span class="text-xs text-gray-400">تم الاتفاق</span><strong id="pl-stat-won">—</strong></div>
+  </div>
+  <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <input id="project-leads-search" type="search" oninput="renderAdminProjectLeads()" placeholder="ابحث بالاسم أو الهاتف أو النشاط أو المحافظة..." class="w-full bg-black border border-neutral-700 rounded-xl p-3 text-white text-sm">
+    <select id="project-leads-status-filter" onchange="renderAdminProjectLeads()" class="w-full bg-black border border-neutral-700 rounded-xl p-3 text-white text-sm">
+      <option value="all">كل حالات المتابعة</option><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="quoted">تم إرسال عرض سعر</option><option value="won">تم الاتفاق</option><option value="lost">لم يتم الاتفاق</option>
+    </select>
+  </div>
   <div id="project-leads-list" class="space-y-3"></div>
 </div>
 
@@ -2859,9 +2870,14 @@
         <a id="floating-whatsapp-btn" href="https://wa.me/201042056121" target="_blank" class="w-13 h-13 bg-green-500 hover:bg-green-600 text-white rounded-full flex items-center justify-center shadow-2xl transition transform hover:scale-110 p-3.5">
             <i class="fab fa-whatsapp text-2xl"></i>
         </a>
-        <button onclick="toggleAIChatModal(true)" class="w-13 h-13 wine-gradient border border-brand-amber/50 text-white rounded-full flex items-center justify-center shadow-2xl transition transform hover:scale-110 p-3.5 relative">
-            <i class="fas fa-robot text-xl text-brand-amber"></i>
-            <span class="absolute -top-1 -right-1 bg-brand-amber text-black text-[9px] font-black px-1.5 py-0.5 rounded-full">صوتي 🎙️</span>
+        <button type="button" onclick="toggleAIChatModal(true)" aria-label="افتح المتحدث الذكي لمساعدتك في اختيار منتجات المتحدة" class="wine-gradient border border-brand-amber/60 text-white rounded-2xl flex items-center gap-3 justify-center shadow-2xl transition transform hover:scale-105 px-4 py-3 min-h-[58px]">
+            <span class="w-10 h-10 rounded-full bg-black/20 flex items-center justify-center shrink-0">
+                <i class="fas fa-robot text-2xl text-brand-amber"></i>
+            </span>
+            <span class="text-right leading-tight">
+                <span class="block text-sm font-black">المتحدث الذكي</span>
+                <span class="block text-[10px] text-gray-200 mt-1">اسأل عن المنتجات والأسعار 🎙️</span>
+            </span>
         </button>
     </div>
 
@@ -4791,9 +4807,57 @@ function escapeProjectLeadHtml(value) {
     });
 }
 
+function renderAdminProjectLeads() {
+    const list = document.getElementById('project-leads-list');
+    if (!list) return;
+    const leads = Array.isArray(window.unitedProjectLeadsCache) ? window.unitedProjectLeadsCache : [];
+    const search = String(document.getElementById('project-leads-search')?.value || '').trim().toLowerCase();
+    const statusFilter = document.getElementById('project-leads-status-filter')?.value || 'all';
+    const statuses = [
+        ['new','جديد'],['contacted','تم التواصل'],['quoted','تم إرسال عرض سعر'],['won','تم الاتفاق'],['lost','لم يتم الاتفاق']
+    ];
+    const counts = { total: leads.length, new: 0, contacted: 0, quoted: 0, won: 0, lost: 0 };
+    leads.forEach(lead => { if (counts[lead.status] !== undefined) counts[lead.status]++; });
+    [['pl-stat-total',counts.total],['pl-stat-new',counts.new],['pl-stat-contacted',counts.contacted],['pl-stat-quoted',counts.quoted],['pl-stat-won',counts.won]].forEach(([id,value]) => {
+        const node = document.getElementById(id); if (node) node.textContent = Number(value).toLocaleString('ar-EG');
+    });
+    const filtered = leads.filter(lead => {
+        if (statusFilter !== 'all' && lead.status !== statusFilter) return false;
+        const haystack = [lead.customer_name,lead.phone,lead.project_type,lead.governorate,lead.city,lead.details,lead.admin_notes].join(' ').toLowerCase();
+        return !search || haystack.includes(search);
+    });
+    if (!leads.length) {
+        list.innerHTML = '<div class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 text-center text-gray-400">لا توجد طلبات مشروعات حتى الآن.</div>';
+        return;
+    }
+    if (!filtered.length) {
+        list.innerHTML = '<div class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 text-center text-gray-400">لا توجد نتائج مطابقة للبحث أو حالة المتابعة.</div>';
+        return;
+    }
+    list.innerHTML = filtered.map(function (lead) {
+        const id = Number(lead.id);
+        const statusOptions = statuses.map(function (item) {
+            return '<option value="' + item[0] + '"' + (lead.status === item[0] ? ' selected' : '') + '>' + item[1] + '</option>';
+        }).join('');
+        const phoneDigits = String(lead.phone || '').replace(/\\D/g, '');
+        const whatsappPhone = phoneDigits.startsWith('0') ? '2' + phoneDigits : phoneDigits;
+        return '<article class="bg-neutral-900 border border-neutral-800 rounded-xl p-4 space-y-3">' +
+            '<div class="flex flex-wrap justify-between gap-2"><strong class="text-white">' + escapeProjectLeadHtml(lead.customer_name) + '</strong><span class="text-xs text-gray-400">' + escapeProjectLeadHtml(new Date(lead.created_at).toLocaleString('ar-EG')) + '</span></div>' +
+            '<div class="grid sm:grid-cols-2 gap-2 text-sm text-gray-300">' +
+            '<div>النشاط: ' + escapeProjectLeadHtml(lead.project_type) + '</div><div>المحافظة: ' + escapeProjectLeadHtml(lead.governorate) + '</div>' +
+            '<div>المدينة: ' + escapeProjectLeadHtml(lead.city) + '</div><div>الكمية: ' + escapeProjectLeadHtml(lead.estimated_quantity || 'غير محددة') + '</div>' +
+            '<div>الهاتف: ' + escapeProjectLeadHtml(lead.phone || 'غير مسجل') + '</div></div>' +
+            (lead.details ? '<p class="text-sm text-gray-300 whitespace-pre-wrap">' + escapeProjectLeadHtml(lead.details) + '</p>' : '') +
+            '<div class="grid sm:grid-cols-2 gap-3"><label class="text-xs text-gray-400">حالة المتابعة<select id="project-lead-status-' + id + '" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + statusOptions + '</select></label>' +
+            '<label class="text-xs text-gray-400">ملاحظات الإدارة<textarea id="project-lead-notes-' + id + '" rows="2" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + escapeProjectLeadHtml(lead.admin_notes || '') + '</textarea></label></div>' +
+            '<div class="flex flex-wrap gap-2"><button type="button" onclick="saveAdminProjectLead(' + id + ')" class="wine-gradient text-white font-bold px-4 py-2 rounded-lg text-sm">حفظ المتابعة</button>' +
+            (whatsappPhone ? '<a class="bg-neutral-800 text-white px-4 py-2 rounded-lg text-sm" href="https://wa.me/' + encodeURIComponent(whatsappPhone) + '" target="_blank" rel="noopener">واتساب العميل</a>' : '') +
+            '</div></article>';
+    }).join('');
+}
+
 async function loadAdminProjectLeads() {
     const message = document.getElementById('project-leads-message');
-    const list = document.getElementById('project-leads-list');
     const token = sessionStorage.getItem('OSCAR_ADMIN_ACCESS_TOKEN');
     if (!token) {
         if (message) message.textContent = 'انتهت جلسة الدخول. سجل دخول الإدارة مرة أخرى.';
@@ -4807,36 +4871,12 @@ async function loadAdminProjectLeads() {
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || 'تعذر تحميل الطلبات');
-        const leads = Array.isArray(data.leads) ? data.leads : [];
-        if (message) message.textContent = 'إجمالي الطلبات: ' + leads.length;
-        if (!list) return;
-        if (!leads.length) {
-            list.innerHTML = '<div class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 text-center text-gray-400">لا توجد طلبات مشروعات حتى الآن.</div>';
-            return;
-        }
-        const statuses = [
-            ['new','جديد'],['contacted','تم التواصل'],['quoted','تم إرسال عرض سعر'],['won','تم الاتفاق'],['lost','لم يتم الاتفاق']
-        ];
-        list.innerHTML = leads.map(function (lead) {
-            const id = Number(lead.id);
-            const statusOptions = statuses.map(function (item) {
-                return '<option value="' + item[0] + '"' + (lead.status === item[0] ? ' selected' : '') + '>' + item[1] + '</option>';
-            }).join('');
-            return '<article class="bg-neutral-900 border border-neutral-800 rounded-xl p-4 space-y-3">' +
-                '<div class="flex flex-wrap justify-between gap-2"><strong class="text-white">' + escapeProjectLeadHtml(lead.customer_name) + '</strong><span class="text-xs text-gray-400">' + escapeProjectLeadHtml(new Date(lead.created_at).toLocaleString('ar-EG')) + '</span></div>' +
-                '<div class="grid sm:grid-cols-2 gap-2 text-sm text-gray-300">' +
-                '<div>النشاط: ' + escapeProjectLeadHtml(lead.project_type) + '</div><div>المحافظة: ' + escapeProjectLeadHtml(lead.governorate) + '</div>' +
-                '<div>المدينة: ' + escapeProjectLeadHtml(lead.city) + '</div><div>الكمية: ' + escapeProjectLeadHtml(lead.estimated_quantity || 'غير محددة') + '</div>' +
-                '<div>الهاتف: ' + escapeProjectLeadHtml(lead.phone || 'غير مسجل') + '</div></div>' +
-                (lead.details ? '<p class="text-sm text-gray-300 whitespace-pre-wrap">' + escapeProjectLeadHtml(lead.details) + '</p>' : '') +
-                '<div class="grid sm:grid-cols-2 gap-3"><label class="text-xs text-gray-400">حالة المتابعة<select id="project-lead-status-' + id + '" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + statusOptions + '</select></label>' +
-                '<label class="text-xs text-gray-400">ملاحظات الإدارة<textarea id="project-lead-notes-' + id + '" rows="2" class="mt-1 w-full bg-black border border-neutral-700 rounded-lg p-2.5 text-white">' + escapeProjectLeadHtml(lead.admin_notes || '') + '</textarea></label></div>' +
-                '<div class="flex flex-wrap gap-2"><button type="button" onclick="saveAdminProjectLead(' + id + ')" class="wine-gradient text-white font-bold px-4 py-2 rounded-lg text-sm">حفظ المتابعة</button>' +
-                (lead.phone ? '<a class="bg-neutral-800 text-white px-4 py-2 rounded-lg text-sm" href="https://wa.me/2' + encodeURIComponent(lead.phone.replace(/\D/g,'')) + '" target="_blank" rel="noopener">واتساب العميل</a>' : '') +
-                '</div></article>';
-        }).join('');
+        window.unitedProjectLeadsCache = Array.isArray(data.leads) ? data.leads : [];
+        if (message) message.textContent = 'إجمالي العملاء المحتملين: ' + window.unitedProjectLeadsCache.length.toLocaleString('ar-EG') + ' — يمكنك البحث والتصفية حسب مرحلة المتابعة.';
+        renderAdminProjectLeads();
     } catch (error) {
-        if (message) message.textContent = 'فشل تحميل الطلبات: ' + error.message;
+        if (message) message.textContent = 'فشل تحميل طلبات المشروعات: ' + error.message;
+        const list = document.getElementById('project-leads-list');
         if (list) list.innerHTML = '';
     }
 }
@@ -4855,7 +4895,15 @@ async function saveAdminProjectLead(id) {
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || 'فشل حفظ المتابعة');
-        if (message) message.textContent = 'تم حفظ متابعة الطلب رقم ' + id + '.';
+        if (Array.isArray(window.unitedProjectLeadsCache)) {
+            const cachedLead = window.unitedProjectLeadsCache.find(item => Number(item.id) === Number(id));
+            if (cachedLead) {
+                cachedLead.status = statusField.value;
+                cachedLead.admin_notes = notesField.value;
+            }
+            renderAdminProjectLeads();
+        }
+        if (message) message.textContent = 'تم حفظ متابعة الطلب رقم ' + id + ' وتحديث مؤشرات العملاء.';
     } catch (error) {
         if (message) message.textContent = 'تعذر حفظ المتابعة: ' + error.message;
     }
@@ -13663,14 +13711,28 @@ function toDateTimeLocal(value) {
             recognition.start();
         }
 
+        let aiChatHistory = [];
+
         async function sendAIMessage() {
             const input = document.getElementById('ai-user-input');
-            const msg = input.value.trim();
+            const msg = input ? input.value.trim() : '';
             if (!msg) return;
+
             const box = document.getElementById('ai-messages-box');
-            box.innerHTML += `<div class="bg-brand-wine p-3 rounded-2xl rounded-tl-none text-white max-w-[85%] mr-auto font-bold">${msg}</div>`;
+            if (!box) return;
+
+            function appendChatMessage(text, isUser) {
+                const messageElement = document.createElement('div');
+                messageElement.className = isUser
+                    ? 'bg-brand-wine p-3 rounded-2xl rounded-tl-none text-white max-w-[85%] mr-auto font-bold whitespace-pre-line'
+                    : 'bg-neutral-800 p-3 rounded-2xl rounded-tr-none text-gray-200 border border-neutral-700 max-w-[85%] whitespace-pre-line';
+                messageElement.textContent = String(text || '');
+                box.appendChild(messageElement);
+                box.scrollTop = box.scrollHeight;
+            }
+
+            appendChatMessage(msg, true);
             input.value = '';
-            box.scrollTop = box.scrollHeight;
 
             const typing = document.createElement('div');
             typing.className = 'bg-neutral-800 p-3 rounded-2xl rounded-tr-none text-gray-400 border border-neutral-700 max-w-[85%]';
@@ -13679,35 +13741,43 @@ function toDateTimeLocal(value) {
             box.scrollTop = box.scrollHeight;
 
             let aiReply = '';
+
             try {
-                const catalog = appState.products.filter(p => p.visible).map(p => ({ name: p.title, category: p.category, price: p.price }));
-                const response = await fetch(appState.siteSettings.aiEndpoint || '/api/ai', {
+                const response = await fetch('/api/ai', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ message: msg, context: { site: appState.siteSettings, products: catalog } })
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: msg,
+                        history: aiChatHistory.slice(-8)
+                    })
                 });
-                if (!response.ok) throw new Error('AI endpoint unavailable');
-                const data = await response.json();
-                aiReply = data.reply || data.output || '';
-            } catch (err) {
-                const lower = msg.toLowerCase();
-                if (lower.includes('سعر') || lower.includes('بكام')) {
-                    const sample = appState.products[0];
-                    aiReply = sample ? `لدينا منتجات تبدأ من ${sample.price.toLocaleString()} ج.م. يمكنك تصفح الكتالوج لاختيار ما يناسبك.` : 'أهلاً بك، جميع الأسعار والمنتجات معروضة مباشرة في المتجر.';
-                } else if (lower.includes('عنوان') || lower.includes('موقع') || lower.includes('فين')) {
-                    aiReply = `عنوان المصنع الرئيسي: ${appState.siteSettings.factoryAddress}.`;
-                } else if (lower.includes('رقم') || lower.includes('تواصل') || lower.includes('اتصال')) {
-                    aiReply = `هواتف الإدارة: مصطفى (01055488001)، محمد (01092905368)، محمود (01098861128).`;
-                } else {
-                    aiReply = 'أهلاً بك في المتحدة للرتان والأثاث بأشمون المنوفية! كيف يمكنني مساعدتك اليوم في اختيار الأثاث الخارجي أو الشماسي؟';
+
+                const data = await response.json().catch(function () {
+                    return {};
+                });
+
+                if (!response.ok || !data.success || !data.reply) {
+                    throw new Error(data.error || 'تعذر الاتصال بالمساعد الذكي');
                 }
+
+                aiReply = String(data.reply);
+
+                aiChatHistory.push(
+                    { role: 'user', content: msg },
+                    { role: 'assistant', content: aiReply }
+                );
+                aiChatHistory = aiChatHistory.slice(-8);
+            } catch (error) {
+                console.error('AI CHAT ERROR:', error);
+                aiReply = error && error.message
+                    ? error.message
+                    : 'معلش، حصل عطل مؤقت. حاول مرة تانية أو تواصل مع فريق المتحدة عبر واتساب.';
             }
 
             typing.remove();
-            box.innerHTML += `<div class="bg-neutral-800 p-3 rounded-2xl rounded-tr-none text-gray-200 border border-neutral-700 max-w-[85%]">${aiReply}</div>`;
-            box.scrollTop = box.scrollHeight;
-
-            // Read AI response aloud
+            appendChatMessage(aiReply, false);
             speakText(aiReply);
         }
 
