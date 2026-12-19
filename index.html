@@ -4895,7 +4895,15 @@ async function saveAdminProjectLead(id) {
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || 'فشل حفظ المتابعة');
-        if (message) message.textContent = 'تم حفظ متابعة الطلب رقم ' + id + '.';
+        if (Array.isArray(window.unitedProjectLeadsCache)) {
+            const cachedLead = window.unitedProjectLeadsCache.find(item => Number(item.id) === Number(id));
+            if (cachedLead) {
+                cachedLead.status = statusField.value;
+                cachedLead.admin_notes = notesField.value;
+            }
+            renderAdminProjectLeads();
+        }
+        if (message) message.textContent = 'تم حفظ متابعة الطلب رقم ' + id + ' وتحديث مؤشرات العملاء.';
     } catch (error) {
         if (message) message.textContent = 'تعذر حفظ المتابعة: ' + error.message;
     }
