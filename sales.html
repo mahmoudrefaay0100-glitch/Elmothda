@@ -390,15 +390,17 @@
       } catch (error) {
         visitorId = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
       }
+      window.unitedVisitorId = visitorId;
+      let firstPageView = true;
       function pingVisitor() {
         if (document.hidden) return;
         fetch('/api/visitors', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ visitorId: visitorId }),
+          body: JSON.stringify({ visitorId: visitorId, pageView: firstPageView, pageUrl: window.location.pathname, referrer: document.referrer }),
           keepalive: true,
           cache: 'no-store'
-        }).catch(function () {});
+        }).then(function () { firstPageView = false; }).catch(function () {});
       }
       pingVisitor();
       window.setInterval(pingVisitor, 45000);
