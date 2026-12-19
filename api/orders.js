@@ -2202,6 +2202,7 @@ if (isDepositOrder) {
 
             const insertPayload = {
                 order_number: requestedOrderNumber,
+                visitor_id: String(order.visitorId || order.visitor_id || '').trim().slice(0, 120) || null,
                 customer_name: customerName,
                 phone: customerPhone,
                 whatsapp: customerWhatsapp,
