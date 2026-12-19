@@ -59,7 +59,9 @@ export default async function handler(req, res) {
           const existingResponse = await fetch(`${SUPABASE_URL}/rest/v1/site_visitors?visitor_id=eq.${encodeURIComponent(visitorId)}&select=visit_count,source&limit=1`, { headers, cache: 'no-store' });
           if (!existingResponse.ok) throw new Error('تعذر قراءة سجل الزائر');
           const existingRows = await existingResponse.json(), existing = Array.isArray(existingRows) ? existingRows[0] : null;
-          const page = String(body.pageUrl || '/').slice(0, 300), referrer = String(body.referrer || '').slice(0, 500);
+          const page = String(body.pageUrl || '/').slice(0, 300);
+          let referrer = '';
+          try { referrer = new URL(String(body.referrer || '')).hostname.slice(0, 150); } catch (_) {}
           const payload = {
             visitor_id: visitorId, last_seen: nowIso,
             visit_count: Math.max(0, Number(existing?.visit_count) || 0) + 1,
